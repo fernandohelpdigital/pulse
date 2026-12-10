@@ -1191,6 +1191,29 @@ export interface ContractPayer {
   serviceIds: string[];
 }
 
+
+export type BillingPlan = { id: "essencial" | "profissional" | "clinica"; name: string; monthlyCents: number; yearlyCents: number; professionals: number };
+export type BillingInfo = {
+  enabled: boolean;
+  mode: "live" | "test" | null;
+  trialDays: number;
+  extraMonthlyCents: number;
+  extraYearlyCents: number;
+  yearlyDiscountPct: number;
+  plans: BillingPlan[];
+  professionals: number;
+  subscription: null | {
+    plan: string;
+    interval: "mes" | "ano";
+    extras: number;
+    status: string;
+    trialEnd: string | null;
+    periodEnd: string | null;
+    cancelAtPeriodEnd: boolean;
+    canManage: boolean;
+  };
+};
+
 async function request<T>(
   path: string,
   options: {
@@ -1732,6 +1755,13 @@ export const api = {
         body: data,
         includeClinic: false,
       }),
+  },
+
+  billing: {
+    get: () => request<BillingInfo>("/api/admin/billing"),
+    checkout: (body: { plan: string; interval: "mes" | "ano"; extras: number }) =>
+      request<{ url: string }>("/api/admin/billing/checkout", { method: "POST", body }),
+    portal: () => request<{ url: string }>("/api/admin/billing/portal", { method: "POST", body: {} }),
   },
 
   whatsapp: {

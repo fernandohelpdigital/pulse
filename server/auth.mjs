@@ -706,7 +706,7 @@ const DEMO_BLOQUEIOS = [
   /^\/api\/auth\/(password|2fa\/)/,
   /^\/api\/admin\/agency\/clinics/,
   /^\/api\/admin\/whatsapp\//,
-  /^\/api\/admin\/(api-keys|webhooks)(\/|$)/,
+  /^\/api\/admin\/(api-keys|webhooks|billing)(\/|$)/,
   /^\/api\/admin\/clinic\/(visibility|security-policy)/,
 ];
 

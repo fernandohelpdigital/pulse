@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import cors from "cors";
 import express from "express";
+import { createBillingAdminRouter, createStripeWebhookRouter } from "./billing.mjs";
 import { createActiveClinicMiddleware, createAuthRouter, createDemoGuard, createRateLimiter, createRequireAuth, ensureDemoOwner, hardenInstallation } from "./auth.mjs";
 import { createClinicalRedactor, createFilaRouter } from "./fila.mjs";
 import { backfillClinicMembers, getDb, openDatabase } from "./db.mjs";
@@ -91,7 +92,7 @@ export function createApp({
       limit: "2mb",
       // Corpo cru do webhook do WhatsApp: a assinatura da Meta e conferida sobre ele.
       verify: (req, _res, buf) => {
-        if (req.originalUrl.startsWith("/api/public/whatsapp/")) req.rawBody = buf;
+        if (req.originalUrl.startsWith("/api/public/whatsapp/") || req.originalUrl.startsWith("/api/public/stripe/")) req.rawBody = buf;
       },
     }),
   );
@@ -112,6 +113,7 @@ export function createApp({
   // Rotas de autenticacao e rotas publicas
   app.use("/api/auth", createAuthRouter(db, { rateLimiter }));
   app.use("/api/public/whatsapp", createWhatsAppWebhookRouter(db, wa));
+  app.use("/api/public/stripe", createStripeWebhookRouter(db, { log: silent ? {} : console }));
   app.use("/api/public", createPublicRouter(db));
   app.use("/api/admin", createClinicalRedactor());
   app.use(
@@ -119,6 +121,7 @@ export function createApp({
     createFilaRouter(db, { requireAuth: createRequireAuth(db), activeClinic: createActiveClinicMiddleware(db), examesDir, ai }),
   );
   app.use("/api/admin/primeiro-acesso", createPrimeiroAcessoRouter(db));
+  app.use("/api/admin/billing", createBillingAdminRouter(db));
   app.use("/api/admin/whatsapp", createWhatsAppAdminRouter(db, wa, ai, team));
   app.use("/api/admin", createAdminRouter(db));
   app.use("/api/admin", createGrowthAdminRouter(db));
