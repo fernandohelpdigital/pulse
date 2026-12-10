@@ -733,6 +733,13 @@ export function openDatabase(dbPath = process.env.PULSO_DB_PATH || DEFAULT_DB_PA
   ensureColumn(db, "users", "totp_verified_at", "TEXT DEFAULT NULL");
   ensureColumn(db, "users", "totp_last_step", "INTEGER DEFAULT NULL");
   ensureColumn(db, "users", "totp_recovery_hashes_json", "TEXT NOT NULL DEFAULT '[]'");
+  // SaudeGest: so o administrador da plataforma cria e clona clinicas (Agencia).
+  ensureColumn(db, "users", "is_platform_admin", "INTEGER NOT NULL DEFAULT 0");
+  // Instalacao antiga: quem criou a instalacao (primeiro usuario) vira o administrador.
+  if (!db.prepare("SELECT 1 FROM users WHERE is_platform_admin = 1 LIMIT 1").get()) {
+    const first = db.prepare("SELECT id FROM users ORDER BY created_at ASC, rowid ASC LIMIT 1").get();
+    if (first) db.prepare("UPDATE users SET is_platform_admin = 1 WHERE id = ?").run(first.id);
+  }
   ensureColumn(db, "sessions", "locked_at", "TEXT DEFAULT NULL");
   ensureColumn(db, "clinics", "clinical_idle_timeout_min", "INTEGER NOT NULL DEFAULT 15");
   ensureColumn(db, "clinics", "require_2fa_clinical", "INTEGER NOT NULL DEFAULT 0");

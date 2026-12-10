@@ -318,6 +318,9 @@ try {
     assert.equal(me.json.authenticated, true);
     assert.ok(me.json.clinics.length >= 1);
     clinicA = me.json.clinics[0];
+    // SaudeGest: a suíte age como administrador da plataforma (cria e clona clínicas).
+    assert.equal(me.json.user.isPlatformAdmin, false, "conta demo não nasce administradora");
+    db.prepare("UPDATE users SET is_platform_admin = 1 WHERE id = ?").run(me.json.user.id);
     adminProfessionalId = db.prepare("SELECT professional_id FROM clinic_members WHERE user_id = ? AND clinic_id = ?").get(me.json.user.id, clinicA.id)?.professional_id || null;
   });
 
@@ -709,8 +712,17 @@ try {
       headers: { "Content-Type": "application/json", Cookie: intruderCookie },
       body: JSON.stringify({ name: "Clone Pirata", sourceClinicId: clinicA.id, cloneSampleData: true }),
     });
-    assert.equal(clone.status, 201);
-    assert.notEqual(clone.json.clonedFrom, clinicA.id, "Nao pode clonar clinica alheia");
+    // SaudeGest: so o administrador da plataforma clona clinicas.
+    assert.equal(clone.status, 403);
+    assert.equal(clone.json.code, "PLATFORM_ADMIN_ONLY");
+    // Quem ja tem clinica propria nao cria outra sem o administrador (nao dribla o plano).
+    const segunda = await httpJson("/api/admin/agency/clinics", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: intruderCookie },
+      body: JSON.stringify({ name: "Segunda Clinica Gratis" }),
+    });
+    assert.equal(segunda.status, 403);
+    assert.equal(segunda.json.code, "PLATFORM_ADMIN_ONLY");
 
     const denied = db
       .prepare("SELECT COUNT(*) AS n FROM audit_log WHERE user_id = ? AND action = 'access.denied_clinic'")

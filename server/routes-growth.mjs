@@ -2137,6 +2137,15 @@ export function createGrowthAdminRouter(db) {
   });
 
   router.post("/agency/clinics", (req, res) => {
+    // Quem ainda nao tem clinica propria (so a de exemplo) cria a sua no primeiro acesso.
+    // Uma segunda clinica so pelo administrador da plataforma, para nao driblar o plano.
+    const temClinicaPropria = db
+      .prepare("SELECT 1 FROM clinic_members m JOIN clinics c ON c.id = m.clinic_id WHERE m.user_id = ? AND c.is_demo = 0 AND c.exemplo = 0 LIMIT 1")
+      .get(req.user.id);
+    if (!req.user?.isPlatformAdmin && temClinicaPropria) {
+      audit(db, req, "clinic.create_denied", { status: 403 });
+      return res.status(403).json({ error: "Só o administrador do SaudeGest cria novas clínicas.", code: "PLATFORM_ADMIN_ONLY" });
+    }
     const body = req.body || {};
     const name = String(body.name || "").trim().slice(0, 140);
     if (!name) {
@@ -2202,6 +2211,10 @@ export function createGrowthAdminRouter(db) {
   });
 
   router.post("/agency/clinics/clone", (req, res) => {
+    if (!req.user?.isPlatformAdmin) {
+      audit(db, req, "clinic.create_denied", { status: 403 });
+      return res.status(403).json({ error: "Só o administrador do SaudeGest cria novas clínicas.", code: "PLATFORM_ADMIN_ONLY" });
+    }
     const body = req.body || {};
     const name = String(body.name || "").trim().slice(0, 140);
     if (!name) {
