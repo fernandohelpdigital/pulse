@@ -135,6 +135,7 @@ function sanitizeUser(user) {
     email: user.email,
     role: user.role,
     defaultClinicId: user.default_clinic_id || null,
+    isPlatformAdmin: Boolean(user.is_platform_admin),
     avatarUrl: user.avatar_url || "",
     totpEnabled: Boolean(user.totp_enabled),
     totpVerifiedAt: user.totp_verified_at || null,
@@ -474,7 +475,7 @@ export function getSessionUser(db, req) {
         s.last_seen_at,
         s.locked_at,
         s.created_at AS session_created_at,
-        u.id, u.name, u.email, u.role, u.default_clinic_id, u.active, u.totp_enabled, u.totp_verified_at, u.created_at
+        u.id, u.name, u.email, u.role, u.default_clinic_id, u.active, u.totp_enabled, u.totp_verified_at, u.created_at, u.is_platform_admin
       FROM sessions s
       JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = ?
@@ -611,7 +612,7 @@ export function createRequireApiKey(db, requiredScope = "read") {
  */
 /**
  * Equipe de demonstração: uma pessoa de cada acesso na clínica demo, para ver o
- * Pulso como a recepção, a enfermagem e o médico veem. Não têm senha conhecida
+ * HelpClinic como a recepção, a enfermagem e o médico veem. Não têm senha conhecida
  * (senha aleatória): só entram pelo botão da demo, e só com o modo demo ligado.
  */
 export const DEMO_TEAM = {
@@ -820,8 +821,8 @@ export function createAuthRouter(db, { rateLimiter = createRateLimiter() } = {})
     const nowIso = new Date().toISOString();
 
     db.prepare(`
-      INSERT INTO users (id, name, email, password_hash, role, default_clinic_id, active, created_at)
-      VALUES (?, ?, ?, ?, 'owner', ?, 1, ?)
+      INSERT INTO users (id, name, email, password_hash, role, default_clinic_id, active, created_at, is_platform_admin)
+      VALUES (?, ?, ?, ?, 'owner', ?, 1, ?, 1)
     `).run(userId, name, email, hashPassword(password), firstClinic?.id || null, nowIso);
 
     // O dono da instalacao assume as clinicas que ja existem nela.
@@ -1066,8 +1067,8 @@ export function createAuthRouter(db, { rateLimiter = createRateLimiter() } = {})
     audit(db, req, "auth.totp_setup_started", { userId: row.id, status: 200 });
     return res.json({
       secret,
-      otpauthUrl: buildOtpAuthUri({ secret, accountName: row.email, issuer: "Pulso" }),
-      issuer: "Pulso",
+      otpauthUrl: buildOtpAuthUri({ secret, accountName: row.email, issuer: "HelpClinic" }),
+      issuer: "HelpClinic",
       accountName: row.email,
     });
   });

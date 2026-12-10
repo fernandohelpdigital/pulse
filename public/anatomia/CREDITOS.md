@@ -7,7 +7,7 @@ Arquivo: `corpo.glb` (cópia sem alterações de `model/ecorche.meshopt.glb`).
 Kervyn, CC BY-SA 4.0.
 
 O modelo segue a licença CC BY-SA 4.0 (ver LICENCA-ECORCHE.md). O código do
-Pulso continua MIT.
+HelpClinic continua MIT.
 
 
 ## Modelos 3D por especialidade (Coração e Boca)

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Pulso â€” Suite Completa de Testes Automatizados (M19)
+ * HelpClinic â€” Suite Completa de Testes Automatizados (M19)
  * Testa: Pix EMVCo/CRC16, ICS RFC 5545, DATASUS DBF/Diff/Anti-Glosa/Simulador,
  * Auth, Prevencao de Double-Booking (409), Fluxo E2E completo (Booking -> Confirm ->
  * Triagem -> Proposta -> Pix -> Metricas do Raio-X), Isolamento Multi-Clinica e API v1.
@@ -318,6 +318,9 @@ try {
     assert.equal(me.json.authenticated, true);
     assert.ok(me.json.clinics.length >= 1);
     clinicA = me.json.clinics[0];
+    // HelpClinic: a suíte age como administrador da plataforma (cria e clona clínicas).
+    assert.equal(me.json.user.isPlatformAdmin, false, "conta demo não nasce administradora");
+    db.prepare("UPDATE users SET is_platform_admin = 1 WHERE id = ?").run(me.json.user.id);
     adminProfessionalId = db.prepare("SELECT professional_id FROM clinic_members WHERE user_id = ? AND clinic_id = ?").get(me.json.user.id, clinicA.id)?.professional_id || null;
   });
 
@@ -709,8 +712,17 @@ try {
       headers: { "Content-Type": "application/json", Cookie: intruderCookie },
       body: JSON.stringify({ name: "Clone Pirata", sourceClinicId: clinicA.id, cloneSampleData: true }),
     });
-    assert.equal(clone.status, 201);
-    assert.notEqual(clone.json.clonedFrom, clinicA.id, "Nao pode clonar clinica alheia");
+    // HelpClinic: so o administrador da plataforma clona clinicas.
+    assert.equal(clone.status, 403);
+    assert.equal(clone.json.code, "PLATFORM_ADMIN_ONLY");
+    // Quem ja tem clinica propria nao cria outra sem o administrador (nao dribla o plano).
+    const segunda = await httpJson("/api/admin/agency/clinics", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: intruderCookie },
+      body: JSON.stringify({ name: "Segunda Clinica Gratis" }),
+    });
+    assert.equal(segunda.status, 403);
+    assert.equal(segunda.json.code, "PLATFORM_ADMIN_ONLY");
 
     const denied = db
       .prepare("SELECT COUNT(*) AS n FROM audit_log WHERE user_id = ? AND action = 'access.denied_clinic'")
@@ -2444,7 +2456,7 @@ try {
     }
   });
 
-  await test("Recuperação: manda pelo WhatsApp do Pulso, fica na conversa e no histórico; recuperado e dispensado gravam certo", async () => {
+  await test("Recuperação: manda pelo WhatsApp do HelpClinic, fica na conversa e no histórico; recuperado e dispensado gravam certo", async () => {
     const H = { "Content-Type": "application/json", Cookie: ownerCookie };
     const http = await import("node:http");
     const gwSent = [];
@@ -3594,7 +3606,7 @@ try {
     assert.ok(!viewPart.json.rows.some((r) => r.patientName === "Paciente Particular BPA"));
     assert.ok(viewPart.json.semPrefeitura >= 1, "mostra quantos ficaram sem prefeitura");
 
-    // 5. FHIR/RNDS saiu do Pulso: a rota não existe mais.
+    // 5. FHIR/RNDS saiu do HelpClinic: a rota não existe mais.
     assert.equal((await httpJson(`/api/admin/sus/export/fhir/${patId}`, { headers: G })).status, 404);
 
     // 6. Auditoria das exportações
@@ -3915,7 +3927,7 @@ try {
     const setup = await httpJson("/api/auth/2fa/setup", { method: "POST", headers: UH, body: "{}" });
     assert.equal(setup.status, 200, JSON.stringify(setup.json));
     assert.ok(setup.json.secret && setup.json.secret.length >= 16);
-    assert.ok(setup.json.otpauthUrl.startsWith("otpauth://totp/Pulso:"));
+    assert.ok(setup.json.otpauthUrl.startsWith("otpauth://totp/HelpClinic:"));
     const dbUser = db.prepare("SELECT totp_secret_enc, totp_enabled FROM users WHERE email = ?").get(mfaEmail);
     assert.ok(dbUser.totp_secret_enc.startsWith("enc1:"), "segredo TOTP deve ser criptografado no banco");
     assert.notEqual(dbUser.totp_secret_enc, setup.json.secret);
@@ -4249,7 +4261,7 @@ try {
       };
     }
 
-    const localA1 = makeSelfSignedX509({ subjectCn: "Dra. Teste Pulso:12345678900", issuerCn: "AC Teste Local" });
+    const localA1 = makeSelfSignedX509({ subjectCn: "Dra. Teste HelpClinic:12345678900", issuerCn: "AC Teste Local" });
     const otherKey = makeSelfSignedX509({ subjectCn: "Outro", issuerCn: "AC Teste Local" }).keyPem;
 
     // 1. Rejeita par certificado/chave incompatível

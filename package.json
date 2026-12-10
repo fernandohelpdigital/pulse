@@ -1,10 +1,10 @@
 {
-  "name": "pulso",
+  "name": "helpclinic",
   "version": "1.0.0",
-  "description": "Sua clínica sem cadeira vazia. Site de alta conversão, agendamento direto com sinal no Pix, CRM, prontuário, TV de recepção e radar de recuperação. Grátis e open source.",
+  "description": "HelpClinic: gestão de clínicas por assinatura. Site com agendamento e sinal no Pix, agenda, recepção, prontuário, WhatsApp com IA, CRM, financeiro e BPA do SUS.",
   "private": true,
   "type": "module",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "engines": {
     "node": ">=22.13.0"
   },

@@ -233,7 +233,7 @@ export const Heart3D: React.FC<{
       raf = requestAnimationFrame(tick);
       if (beatingRef.current) {
         const t = clock.getElapsedTime();
-        // Pulso fisiológico suave (~72 bpm)
+        // HelpClinic fisiológico suave (~72 bpm)
         const beat = Math.pow(Math.max(0, Math.sin(t * 3.77)), 6) * 0.028;
         pivot.scale.setScalar(1 + beat);
       } else {

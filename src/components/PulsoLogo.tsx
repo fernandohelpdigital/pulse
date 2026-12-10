@@ -5,7 +5,7 @@ interface PulsoLogoProps {
 }
 
 /**
- * Pulsinho: o mascote do Pulso (coração felpudo feito com o Open Bot Avatar, MIT).
+ * Mascote do HelpClinic (feito com o Open Bot Avatar, MIT).
  * `size` é o tamanho do antigo ícone; o mascote sai um pouco maior para ler bem.
  */
 export const PulsoLogo: React.FC<PulsoLogoProps> = ({ size = 22 }) => {
