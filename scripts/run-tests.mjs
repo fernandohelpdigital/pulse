@@ -42,6 +42,7 @@ import { backfillClinicMembers, hashPassword, openDatabase } from "../server/db.
 import { hardenInstallation } from "../server/auth.mjs";
 import { origemPublica, verifyAuditChain, audit, auditFieldPaths, isDemoEnabled, LEGACY_DEMO_PASSWORD } from "../server/security.mjs";
 import crypto from "node:crypto";
+import { resumoAssinatura, valorAnual, verificarAssinaturaStripe } from "../server/billing.mjs";
 
 let passed = 0;
 let failed = 0;
@@ -322,6 +323,59 @@ try {
     assert.equal(me.json.user.isPlatformAdmin, false, "conta demo não nasce administradora");
     db.prepare("UPDATE users SET is_platform_admin = 1 WHERE id = ?").run(me.json.user.id);
     adminProfessionalId = db.prepare("SELECT professional_id FROM clinic_members WHERE user_id = ? AND clinic_id = ?").get(me.json.user.id, clinicA.id)?.professional_id || null;
+  });
+
+  await test("Assinatura Stripe: anual com 40% off, webhook assinado grava o plano, demo não mexe", async () => {
+    assert.equal(valorAnual(19700), 141840);
+    const sub = {
+      id: "sub_teste_1", customer: "cus_teste_1", status: "trialing", trial_end: 1800000000, cancel_at_period_end: false, livemode: false,
+      metadata: { clinic_id: clinicA.id },
+      items: { data: [
+        { quantity: 1, current_period_end: 1800000000, price: { lookup_key: "helpclinic_profissional_anual" } },
+        { quantity: 2, price: { lookup_key: "helpclinic_extra_prof_anual" } },
+      ] },
+    };
+    const r = resumoAssinatura(sub);
+    assert.equal(r.plan, "profissional");
+    assert.equal(r.interval, "ano");
+    assert.equal(r.extras, 2);
+
+    const H = { "Content-Type": "application/json", Cookie: adminCookie };
+    const info = await httpJson("/api/admin/billing", { headers: H });
+    assert.equal(info.status, 200);
+    assert.equal(info.json.enabled, false);
+    assert.equal(info.json.plans.find((p) => p.id === "essencial").yearlyCents, 141840);
+    const semChave = await httpJson("/api/admin/billing/checkout", { method: "POST", headers: H, body: JSON.stringify({ plan: "essencial" }) });
+    assert.equal(semChave.status, 503);
+
+    const secret = "whsec_teste_helpclinic";
+    const antes = process.env.STRIPE_WEBHOOK_SECRET;
+    process.env.STRIPE_WEBHOOK_SECRET = secret;
+    try {
+      const body = JSON.stringify({ id: "evt_teste_1", type: "customer.subscription.updated", data: { object: sub } });
+      const t = Math.floor(Date.now() / 1000);
+      const sig = crypto.createHmac("sha256", secret).update(`${t}.${body}`).digest("hex");
+      assert.ok(verificarAssinaturaStripe(body, `t=${t},v1=${sig}`, secret));
+      const ruim = await httpJson("/api/public/stripe/webhook", { method: "POST", headers: { "Content-Type": "application/json", "Stripe-Signature": `t=${t},v1=${"0".repeat(64)}` }, body });
+      assert.equal(ruim.status, 400);
+      const ok = await httpJson("/api/public/stripe/webhook", { method: "POST", headers: { "Content-Type": "application/json", "Stripe-Signature": `t=${t},v1=${sig}` }, body });
+      assert.equal(ok.status, 200, ok.text);
+      const dup = await httpJson("/api/public/stripe/webhook", { method: "POST", headers: { "Content-Type": "application/json", "Stripe-Signature": `t=${t},v1=${sig}` }, body });
+      assert.equal(dup.json.duplicate, true);
+    } finally {
+      if (antes === undefined) delete process.env.STRIPE_WEBHOOK_SECRET;
+      else process.env.STRIPE_WEBHOOK_SECRET = antes;
+    }
+    const depois = await httpJson("/api/admin/billing", { headers: H });
+    assert.equal(depois.json.subscription.plan, "profissional");
+    assert.equal(depois.json.subscription.interval, "ano");
+    assert.equal(depois.json.subscription.extras, 2);
+    assert.equal(depois.json.subscription.status, "trialing");
+
+    const demo = await httpJson("/api/auth/demo-login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ as: "recepcao" }) });
+    const HD = { "Content-Type": "application/json", Cookie: (demo.headers.get("set-cookie") || "").split(";")[0] };
+    const bloq = await httpJson("/api/admin/billing/checkout", { method: "POST", headers: HD, body: JSON.stringify({ plan: "essencial" }) });
+    assert.equal(bloq.status, 403);
   });
 
   await test("Demo pública (HelpClinic): conta demo não cria clínica, não troca senha, não liga WhatsApp/API", async () => {

@@ -11,6 +11,7 @@ import {
   Save,
   ShieldCheck,
   ChevronDown,
+  CreditCard,
   Bot,
   Headset,
   UsersRound,
@@ -29,6 +30,7 @@ import {
 import { navigate } from "../lib/router";
 import { AiAssistantPanel } from "../components/AiAssistantPanel";
 import { AcessosPanel } from "../components/AcessosPanel";
+import { AssinaturaPanel } from "../components/AssinaturaPanel";
 import { TeamPanel } from "../components/TeamPanel";
 import "../styles/whatsapp.css";
 import "../styles/configuracoes.css";
@@ -51,7 +53,7 @@ const STATUS_LABEL: Record<WaStatus["status"], string> = {
   disconnected: "Desconectado",
 };
 
-type BlocoId = "acessos" | "whatsapp" | "equipe" | "ia";
+type BlocoId = "assinatura" | "acessos" | "whatsapp" | "equipe" | "ia";
 
 /** Bloco de configuração: vem fechado; abre ao clicar ou quando o link aponta para ele (#whatsapp, #equipe…). */
 const Bloco: React.FC<{
@@ -84,7 +86,7 @@ const Bloco: React.FC<{
   </details>
 );
 
-const BLOCOS: BlocoId[] = ["acessos", "whatsapp", "equipe", "ia"];
+const BLOCOS: BlocoId[] = ["assinatura", "acessos", "whatsapp", "equipe", "ia"];
 const fromHash = (): BlocoId | null => {
   const h = window.location.hash.replace("#", "") as BlocoId;
   return BLOCOS.includes(h) ? h : null;
@@ -244,6 +246,19 @@ export const AdminConexoes: React.FC<{ context: AdminContextResponse }> = ({ con
       )}
 
       <div className="cfg-blocos">
+      {context.clinics?.find((c) => c.id === context.clinic?.id)?.role === "owner" && (
+        <Bloco
+          id="assinatura"
+          icon={<CreditCard size={18} />}
+          title="Assinatura do HelpClinic"
+          desc="Plano, forma de pagamento, faturas e cancelamento."
+          open={aberto.has("assinatura") || new URLSearchParams(window.location.search).has("assinatura")}
+          onToggle={toggle}
+        >
+          <AssinaturaPanel onNotice={flash} />
+        </Bloco>
+      )}
+
       <Bloco
         id="acessos"
         icon={<UsersRound size={18} />}
