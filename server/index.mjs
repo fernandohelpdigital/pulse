@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import cors from "cors";
 import express from "express";
-import { createActiveClinicMiddleware, createAuthRouter, createRateLimiter, createRequireAuth, hardenInstallation } from "./auth.mjs";
+import { createActiveClinicMiddleware, createAuthRouter, createDemoGuard, createRateLimiter, createRequireAuth, ensureDemoOwner, hardenInstallation } from "./auth.mjs";
 import { createClinicalRedactor, createFilaRouter } from "./fila.mjs";
 import { backfillClinicMembers, getDb, openDatabase } from "./db.mjs";
 import { createAdminRouter } from "./routes-admin.mjs";
@@ -57,6 +57,7 @@ export function createApp({
   ensurePrimeiroAcessoSchema(db);
   ensureMidiaSchema(db);
   hardenInstallation(db, { log: silent ? {} : console });
+  ensureDemoOwner(db);
   const wa = createWhatsAppService(db, { ...(whatsappDir ? { dataDir: whatsappDir } : {}), log: silent ? {} : console });
   const ai = createAiService(db, wa, { log: silent ? {} : console });
   const team = createAtendimentoService(db, wa, { ai });
@@ -99,6 +100,9 @@ export function createApp({
   app.use("/api/auth", csrfGuard);
   app.use("/api/admin", csrfGuard);
   app.use("/api/admin", createAuditMiddleware(db));
+  const demoGuard = createDemoGuard(db);
+  app.use("/api/auth", demoGuard);
+  app.use("/api/admin", demoGuard);
 
   // Healthcheck
   app.get("/api/health", (_req, res) => {

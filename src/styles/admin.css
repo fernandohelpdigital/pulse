@@ -3862,3 +3862,33 @@ html.sem-transicao *::after {
 /* Termos e privacidade abaixo do login */
 .auth-legal { margin: 14px 0 0; font-size: 0.8rem; line-height: 1.45; opacity: 0.7; }
 .auth-legal a { color: inherit; text-decoration: underline; }
+
+/* Selo "um produto HelpDigital" */
+.hd-selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
+  font-size: var(--fs-xs, 12px);
+  opacity: 0.9;
+}
+.hd-selo:hover { opacity: 1; }
+.hd-selo-logo { height: 18px; width: auto; display: block; }
+.px-selo { padding: 8px 12px 4px; }
+.pulso-shell.is-mini .px-selo { display: none; }
+.auth-demo-btn {
+  width: 100%;
+  margin-top: var(--sp-3, 12px);
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px dashed var(--linha-forte);
+  background: transparent;
+  color: var(--acao);
+  font-weight: 600;
+  cursor: pointer;
+}
+.auth-demo-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--acao) 8%, transparent); }
+.auth-demo-btn:disabled { opacity: 0.6; cursor: wait; }
+.auth-rail-selo { margin-top: 10px; font-size: 13px; }
+.auth-rail-selo .hd-selo-logo { height: 24px; }

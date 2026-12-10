@@ -737,7 +737,7 @@ export function openDatabase(dbPath = process.env.PULSO_DB_PATH || DEFAULT_DB_PA
   ensureColumn(db, "users", "is_platform_admin", "INTEGER NOT NULL DEFAULT 0");
   // Instalacao antiga: quem criou a instalacao (primeiro usuario) vira o administrador.
   if (!db.prepare("SELECT 1 FROM users WHERE is_platform_admin = 1 LIMIT 1").get()) {
-    const first = db.prepare("SELECT id FROM users ORDER BY created_at ASC, rowid ASC LIMIT 1").get();
+    const first = db.prepare("SELECT id FROM users WHERE lower(email) != 'admin@pulso.clinic' AND lower(email) NOT LIKE '%@demo.pulso.clinic' ORDER BY created_at ASC, rowid ASC LIMIT 1").get();
     if (first) db.prepare("UPDATE users SET is_platform_admin = 1 WHERE id = ?").run(first.id);
   }
   ensureColumn(db, "sessions", "locked_at", "TEXT DEFAULT NULL");

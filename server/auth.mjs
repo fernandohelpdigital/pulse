@@ -662,6 +662,70 @@ function ensureDemoMember(db, key) {
   return db.prepare("SELECT * FROM users WHERE id = ?").get(p.id);
 }
 
+/**
+ * HelpClinic: instalacao que ja tinha clinicas antes de ligar o modo demo nao passa pelo seed,
+ * entao a dona demo nao existe. Cria so ela, dona apenas da clinica de exemplo, com senha
+ * aleatoria que ninguem ve (entra-se pelo botao/link da demo).
+ */
+export function ensureDemoOwner(db) {
+  if (!isDemoEnabled()) return false;
+  if (!db.prepare("SELECT 1 FROM clinics WHERE id = ?").get(DEMO_CLINIC_ID)) return false;
+  const now = new Date().toISOString();
+  let row = db.prepare("SELECT id FROM users WHERE lower(email) = ? LIMIT 1").get(DEMO_EMAIL);
+  if (!row) {
+    db.prepare(`
+      INSERT INTO users (id, name, email, password_hash, role, default_clinic_id, active, created_at)
+      VALUES ('usr_admin', 'Dra. Helena Vilar', ?, ?, 'owner', ?, 1, ?)
+    `).run(DEMO_EMAIL, hashPassword(crypto.randomBytes(24).toString("base64url")), DEMO_CLINIC_ID, now);
+    row = { id: "usr_admin" };
+  } else {
+    db.prepare("UPDATE users SET active = 1 WHERE id = ? AND active = 0").run(row.id);
+  }
+  // A conta da demo publica nunca administra a plataforma.
+  db.prepare("UPDATE users SET is_platform_admin = 0 WHERE id = ? AND is_platform_admin = 1").run(row.id);
+  db.prepare(`
+    INSERT INTO clinic_members (user_id, clinic_id, role, accesses, professional_id, created_at)
+    VALUES (?, ?, 'owner', 'gestao,profissional', ?, ?)
+    ON CONFLICT(user_id, clinic_id) DO NOTHING
+  `).run(row.id, DEMO_CLINIC_ID, db.prepare("SELECT 1 FROM professionals WHERE id = 'prof_helena'").get() ? "prof_helena" : null, now);
+  return true;
+}
+
+/** Conta da demonstracao publica (dona demo ou alguem da equipe demo). */
+export function isDemoAccount(user) {
+  const email = String(user?.email || "").toLowerCase();
+  return email === DEMO_EMAIL || email.endsWith("@demo.pulso.clinic");
+}
+
+/*
+ * A demo e publica: quem entra por ela mexe a vontade na agenda, nos pacientes e no site da
+ * clinica de exemplo, mas nao cria nem apaga clinica, nao troca senha ou 2FA, nao liga WhatsApp,
+ * IA, chaves de API ou webhooks, e nao mexe na equipe nem na visibilidade da clinica.
+ */
+const DEMO_BLOQUEIOS = [
+  /^\/api\/auth\/(password|2fa\/)/,
+  /^\/api\/admin\/agency\/clinics/,
+  /^\/api\/admin\/whatsapp\//,
+  /^\/api\/admin\/(api-keys|webhooks)(\/|$)/,
+  /^\/api\/admin\/clinic\/(visibility|security-policy)/,
+];
+
+export function createDemoGuard(db) {
+  return (req, res, next) => {
+    if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") return next();
+    const url = String(req.originalUrl || "").split("?")[0];
+    if (!DEMO_BLOQUEIOS.some((re) => re.test(url))) return next();
+    const session = getSessionUser(db, req);
+    if (!session || !isDemoAccount(session.user)) return next();
+    // Admin da plataforma (dona da instalacao) nunca e travado aqui.
+    if (session.user.isPlatformAdmin || session.user.is_platform_admin) return next();
+    return res.status(403).json({
+      error: "Na demonstração esta ação fica desligada. Assine o HelpClinic para usar de verdade.",
+      code: "DEMO_READONLY",
+    });
+  };
+}
+
 export function hardenInstallation(db, { log = console } = {}) {
   // Conta demo de versao antiga, com a senha publica de antes: troca a senha (demo ligada)
   // ou desativa (demo desligada, logo abaixo). Ninguem entra mais com a senha conhecida.

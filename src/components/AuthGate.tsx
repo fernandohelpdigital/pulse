@@ -12,6 +12,7 @@ import {
 import { api, ApiError, type AuthMeResponse } from "../lib/api";
 import { navigate } from "../lib/router";
 import { PulsoLogo } from "./PulsoLogo";
+import { HelpDigitalSelo } from "./HelpDigitalSelo";
 
 const MIN_PASSWORD_LENGTH = 10;
 
@@ -138,7 +139,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
     }
   }
 
-  // Sem botão de demo na tela. Para entrar na demo local (só fora de produção): /admin?demo ou ?demo=medico.
+  // Botão de demo aparece só com o modo demo ligado (PULSO_DEMO=1). Link direto: /admin?demo ou ?demo=medico.
   useEffect(() => {
     if (!demoAvailable || needsSetup) return;
     const q = new URLSearchParams(window.location.search);
@@ -160,6 +161,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
               </span>
               <span>HelpClinic</span>
             </div>
+            <HelpDigitalSelo variante="branca" className="auth-rail-selo" />
 
             <h1 className="auth-rail-title">
               Cadeira cheia no particular. Zero glosa no SUS.
@@ -191,7 +193,6 @@ export const AuthGate: React.FC<AuthGateProps> = ({
               <ShieldCheck size={14} strokeWidth={2} />
               Sessão HttpOnly · senha scrypt · proteção anti-força-bruta
             </span>
-            <span>Open-source MIT · roda 100% local em SQLite</span>
           </div>
         </aside>
 
@@ -376,6 +377,17 @@ export const AuthGate: React.FC<AuthGateProps> = ({
               <ArrowRight size={18} strokeWidth={2} />
             </button>
           </form>
+
+          {demoAvailable && !needsSetup && (
+            <button
+              type="button"
+              className="auth-demo-btn"
+              onClick={() => void handleDemoLogin()}
+              disabled={busy || Boolean(demoBusy)}
+            >
+              {demoBusy ? "Abrindo a demonstração…" : "Ver demonstração com dados de exemplo"}
+            </button>
+          )}
 
           <p className="auth-legal">
             Ao usar o HelpClinic você concorda com os{" "}
