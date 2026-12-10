@@ -35,6 +35,7 @@ import { api, type AuthUser, type ClinicBrief } from "../lib/api";
 import { SPACES, type Access } from "../lib/spaces";
 import { adminPathFor, navigate, type AdminSection } from "../lib/router";
 import { PulsoLogo } from "./PulsoLogo";
+import { HelpDigitalSelo } from "./HelpDigitalSelo";
 
 export interface AdminShellBadges {
   riskCount?: number;
@@ -600,6 +601,10 @@ export const AdminShell: React.FC<AdminShellProps> = ({
               </div>
             ))}
           </nav>
+
+          <div className="px-selo">
+            <HelpDigitalSelo variante={theme === "dark" ? "branca" : "escura"} />
+          </div>
 
           <div className="px-foot">
             {tvOk && (

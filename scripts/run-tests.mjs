@@ -324,6 +324,26 @@ try {
     adminProfessionalId = db.prepare("SELECT professional_id FROM clinic_members WHERE user_id = ? AND clinic_id = ?").get(me.json.user.id, clinicA.id)?.professional_id || null;
   });
 
+  await test("Demo pública (HelpClinic): conta demo não cria clínica, não troca senha, não liga WhatsApp/API", async () => {
+    const r = await httpJson("/api/auth/demo-login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ as: "recepcao" }) });
+    assert.equal(r.status, 200);
+    const H = { "Content-Type": "application/json", Cookie: (r.headers.get("set-cookie") || "").split(";")[0] };
+    const bloqueios = [
+      ["/api/admin/agency/clinics", { name: "Clinica da Demo" }],
+      ["/api/admin/agency/clinics/clone", { name: "Clone da Demo", sourceClinicId: "cli_helena" }],
+      ["/api/auth/password", { currentPassword: "x", newPassword: "OutraSenhaForte!2026" }],
+      ["/api/admin/api-keys", { name: "chave" }],
+      ["/api/admin/whatsapp/ai/settings", {}],
+    ];
+    for (const [url, body] of bloqueios) {
+      const x = await httpJson(url, { method: url.includes("ai/settings") ? "PUT" : "POST", headers: H, body: JSON.stringify(body) });
+      assert.equal(x.status, 403, `${url} deveria ser bloqueado na demo`);
+      assert.equal(x.json.code, "DEMO_READONLY", url);
+    }
+    // A demo continua funcionando para leitura.
+    assert.equal((await httpJson("/api/admin/fila", { headers: H })).status, 200);
+  });
+
   await test("Demo por função: recepção, enfermagem e médico entram com o acesso certo; dia demo, problemas e perfil", async () => {
     const entrar = async (as) => {
       const r = await httpJson("/api/auth/demo-login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(as ? { as } : {}) });

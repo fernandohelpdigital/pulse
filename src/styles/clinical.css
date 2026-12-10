@@ -3892,3 +3892,12 @@
 
 /* Retificação do faturamento SUS dentro do adendo */
 .p360-amend-sus { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--raio-controle); background: var(--superficie-2, var(--hover)); }
+
+.cl-rodape-selo {
+  text-align: center;
+  font-size: 12px;
+  opacity: 0.75;
+  margin: 16px auto 0;
+  padding: 0 16px 8px;
+}
+.cl-rodape-selo a { color: inherit; font-weight: 600; }
