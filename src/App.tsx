@@ -394,7 +394,7 @@ export const App: React.FC = () => {
           <span className="pulso-brand-mark">
             <PulsoLogo size={22} />
           </span>
-          <p className="panel-title">Abrindo o SaudeGest...</p>
+          <p className="panel-title">Abrindo o HelpClinic...</p>
           <p className="panel-sub">Verificando sessão e contexto da clínica ativa.</p>
         </div>
       </div>
@@ -485,7 +485,7 @@ export const App: React.FC = () => {
         <div className="ver-como-bar" role="status">
           <Eye size={16} aria-hidden="true" />
           <span>
-            <strong>Modo visitante:</strong> você está vendo o SaudeGest como <strong>{SPACES[verComo.access].label}</strong>. Só para ver, nada é gravado.
+            <strong>Modo visitante:</strong> você está vendo o HelpClinic como <strong>{SPACES[verComo.access].label}</strong>. Só para ver, nada é gravado.
           </span>
           <button
             type="button"

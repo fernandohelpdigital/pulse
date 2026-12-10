@@ -60,7 +60,7 @@ const Abertura: React.FC = () => (
     <span className="nt-onda is-1" />
     <span className="nt-onda is-2" />
     <span className="nt-onda is-3" />
-    <img className="nt-pulsinho" src="/saudegest-logo.svg" alt="" draggable={false} />
+    <img className="nt-pulsinho" src="/pulsinho.png" alt="" draggable={false} />
     {ESPECIALISTAS.map((e, i) => (
       <figure key={e.id} className={`nt-orbita is-${i} nt-p2`}>
         <img src={e.foto} alt="" draggable={false} />
@@ -240,7 +240,7 @@ const Final: React.FC<{ vistos: Array<{ arte: NovidadeArte; titulo: string }> }>
     {Array.from({ length: 16 }).map((_, i) => (
       <span key={i} className={`nt-confete c-${i % 4}`} style={{ left: `${6 + ((i * 37) % 88)}%`, animationDelay: `${(i % 8) * 90}ms` }} />
     ))}
-    <img className="nt-pulsinho is-final" src="/saudegest-logo.svg" alt="" draggable={false} />
+    <img className="nt-pulsinho is-final" src="/pulsinho.png" alt="" draggable={false} />
     <ul className="nt-resumo">
       {vistos.map((v, i) => (
         <li key={v.arte} style={{ animationDelay: `${350 + i * 80}ms` }}>
@@ -311,7 +311,7 @@ export const NovidadesTela: React.FC<{
   }, []);
 
   if (!p) return null;
-  const titulo = p.arte === "abertura" && primeiroNome ? `${primeiroNome}, o SaudeGest ficou especialista` : p.titulo;
+  const titulo = p.arte === "abertura" && primeiroNome ? `${primeiroNome}, o HelpClinic ficou especialista` : p.titulo;
   const vistos = passos.filter((x) => x.arte !== "abertura" && x.arte !== "final").map((x) => ({ arte: x.arte, titulo: x.titulo }));
 
   let arte: React.ReactNode = null;
@@ -377,7 +377,7 @@ export const NovidadesTela: React.FC<{
 
       <header className="nt-topo">
         <span className="nt-marca">
-          <PulsoLogo size={20} /> <b>SaudeGest</b> <em>Novidades · {NOVIDADES_TITULO}</em>
+          <PulsoLogo size={20} /> <b>HelpClinic</b> <em>Novidades · {NOVIDADES_TITULO}</em>
         </span>
         <ol className="nt-progresso" aria-label={`Novidade ${i + 1} de ${passos.length}`}>
           {passos.map((x, n) => (

@@ -425,7 +425,7 @@ function recoveryError(status, payload) {
 
 /**
  * Registra uma ação do Radar de Recuperação (contatado, recuperado, dispensado).
- * Usado pela tela do Radar e pelo envio pelo WhatsApp do SaudeGest. Lança erro com status em dado inválido.
+ * Usado pela tela do Radar e pelo envio pelo WhatsApp do HelpClinic. Lança erro com status em dado inválido.
  */
 export function recordRecoveryAction(db, clinic, body = {}) {
     const queueType = String(body.queueType || "").trim();
@@ -2144,7 +2144,7 @@ export function createGrowthAdminRouter(db) {
       .get(req.user.id);
     if (!req.user?.isPlatformAdmin && temClinicaPropria) {
       audit(db, req, "clinic.create_denied", { status: 403 });
-      return res.status(403).json({ error: "Só o administrador do SaudeGest cria novas clínicas.", code: "PLATFORM_ADMIN_ONLY" });
+      return res.status(403).json({ error: "Só o administrador do HelpClinic cria novas clínicas.", code: "PLATFORM_ADMIN_ONLY" });
     }
     const body = req.body || {};
     const name = String(body.name || "").trim().slice(0, 140);
@@ -2213,7 +2213,7 @@ export function createGrowthAdminRouter(db) {
   router.post("/agency/clinics/clone", (req, res) => {
     if (!req.user?.isPlatformAdmin) {
       audit(db, req, "clinic.create_denied", { status: 403 });
-      return res.status(403).json({ error: "Só o administrador do SaudeGest cria novas clínicas.", code: "PLATFORM_ADMIN_ONLY" });
+      return res.status(403).json({ error: "Só o administrador do HelpClinic cria novas clínicas.", code: "PLATFORM_ADMIN_ONLY" });
     }
     const body = req.body || {};
     const name = String(body.name || "").trim().slice(0, 140);
@@ -2894,7 +2894,7 @@ export function createGrowthAdminRouter(db) {
       clinicId: clinic.id,
       clinicSlug: clinic.slug,
       clinicName: clinic.name,
-      message: "Teste real assinado HMAC-SHA256 disparado pelo SaudeGest.",
+      message: "Teste real assinado HMAC-SHA256 disparado pelo HelpClinic.",
       triggeredBy: req.user?.email || "admin",
     };
 

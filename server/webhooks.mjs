@@ -48,7 +48,7 @@ export async function deliverWebhook(db, webhook, event, payload, { timeoutMs = 
 
   const headers = {
     "Content-Type": "application/json; charset=utf-8",
-    "User-Agent": "SaudeGest-Webhooks/1.0",
+    "User-Agent": "HelpClinic-Webhooks/1.0",
     "X-Pulso-Event": event,
     "X-Pulso-Timestamp": timestamp,
   };

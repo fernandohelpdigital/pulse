@@ -763,7 +763,7 @@ export const AcessosPanel: React.FC<{
           <p className="ac-ver-title">
             <Eye size={15} aria-hidden="true" /> Ver o sistema como
           </p>
-          <p className="panel-sub">Abre o SaudeGest exatamente como cada equipe vê. Só para olhar: nada é gravado.</p>
+          <p className="panel-sub">Abre o HelpClinic exatamente como cada equipe vê. Só para olhar: nada é gravado.</p>
         </div>
         <div className="ac-ver-opts">
           {VER_COMO.map((a) => (

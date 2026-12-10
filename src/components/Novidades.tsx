@@ -26,6 +26,6 @@ export const ArteCapa: React.FC = () => (
     <span className="nv-tag is-c">
       <Sparkles size={13} /> Mapa da dor
     </span>
-    <img className="nv-mascote" src="/saudegest-logo.svg" alt="" draggable={false} />
+    <img className="nv-mascote" src="/pulsinho.png" alt="" draggable={false} />
   </div>
 );
