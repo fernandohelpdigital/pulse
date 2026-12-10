@@ -534,7 +534,7 @@ export const PrimeiroAcesso: React.FC<{
       case "pronto":
         return (
           <div className="pa-arte" aria-hidden="true">
-            <img className="pa-mascote" src="/pulsinho.png" alt="" draggable={false} />
+            <img className="pa-mascote" src="/saudegest-logo.svg" alt="" draggable={false} />
             <span className="nv-tag is-a">
               <Check size={13} /> {totalProf} na equipe
             </span>
@@ -554,7 +554,7 @@ export const PrimeiroAcesso: React.FC<{
   /* ---------------- Cabeçalho de cada passo ---------------- */
   const cabeca: Record<PassoId, { titulo: string; texto: string }> = {
     oi: {
-      titulo: primeiroNome ? `Oi, ${primeiroNome}! Bora montar a sua clínica` : "Bem-vindo ao Pulso!",
+      titulo: primeiroNome ? `Oi, ${primeiroNome}! Bora montar a sua clínica` : "Bem-vindo ao SaudeGest!",
       texto: criar
         ? `Você está vendo a clínica de exemplo, com pacientes de mentira para treinar. Agora vamos criar a sua: ${passos.length - 2} passos curtos, e cada um já fica salvo.`
         : `Falta pouco para a ${clinica.nome || "sua clínica"} receber paciente. São ${passos.length - 2} passos curtos, e cada um já fica salvo.`,
@@ -572,7 +572,7 @@ export const PrimeiroAcesso: React.FC<{
       texto: atendeSus ? "Comece pelo principal. Se for pelo SUS, escolha o procedimento (SIGTAP): é ele que vai no BPA." : "Comece pelo principal. O resto você completa em Serviços.",
     },
     sus: { titulo: "Quem paga pelo SUS?", texto: "Cada prefeitura vira um contrato e ganha o próprio arquivo do BPA no fim do mês." },
-    pagamento: { titulo: "Como o paciente particular paga?", texto: "O Pix cai direto na conta da clínica, sem passar pelo Pulso. Dinheiro e cartão você registra no Financeiro." },
+    pagamento: { titulo: "Como o paciente particular paga?", texto: "O Pix cai direto na conta da clínica, sem passar pelo SaudeGest. Dinheiro e cartão você registra no Financeiro." },
     pronto: { titulo: `${nomeClinica} está no ar!`, texto: "A agenda já recebe paciente pelo link. Quando quiser, ligue o resto." },
   };
 
@@ -643,7 +643,7 @@ export const PrimeiroAcesso: React.FC<{
                 <button type="button" role="switch" aria-checked={atendeSus} className={`pa-opcao${atendeSus ? " is-on" : ""}`} onClick={() => setAtendeSus((v) => !v)}>
                   <i aria-hidden="true" />
                   <strong>A clínica atende pelo SUS</strong>
-                  <span>Para prefeitura ou consórcio. O Pulso monta o BPA de cada prefeitura sozinho.</span>
+                  <span>Para prefeitura ou consórcio. O SaudeGest monta o BPA de cada prefeitura sozinho.</span>
                 </button>
               </>
             )}

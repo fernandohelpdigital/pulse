@@ -80,7 +80,7 @@ const MARK_META: Record<VascularMark["kind"], { label: string; hex: number; css:
   aneurisma: { label: "Aneurisma / Dilatação", hex: 0xef4444, css: "#dc2626" },
   trombose: { label: "Trombose / TVP", hex: 0x7c3aed, css: "#7c3aed" },
   insuficiencia: { label: "Insuf. Venosa / Varizes", hex: 0x0284c7, css: "#0284c7" },
-  pulso_diminuido: { label: "Pulso diminuído / Ausente", hex: 0xea580c, css: "#ea580c" },
+  pulso_diminuido: { label: "SaudeGest diminuído / Ausente", hex: 0xea580c, css: "#ea580c" },
 };
 
 function resolveVesselId(obj: THREE.Object3D | null): string | null {
