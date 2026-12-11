@@ -1,4 +1,4 @@
-/* Páginas públicas de vendas do HelpClinic (/planos e /revenda). Sem dependências. */
+/* Páginas públicas de vendas do HelpVitae (/planos e /revenda). Sem dependências. */
 (function () {
   "use strict";
   var PLANOS = {
@@ -28,7 +28,7 @@
 
   // Links de WhatsApp com mensagem pronta
   document.querySelectorAll("a[data-zap]").forEach(function (a) {
-    var msg = a.getAttribute("data-zap") || "Olá! Quero saber mais sobre o HelpClinic.";
+    var msg = a.getAttribute("data-zap") || "Olá! Quero saber mais sobre o HelpVitae.";
     a.href = "https://wa.me/" + ZAP + "?text=" + encodeURIComponent(msg);
     a.target = "_blank";
     a.rel = "noopener";

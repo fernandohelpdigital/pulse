@@ -16,7 +16,7 @@ const STATUS: Record<string, string> = {
   paused: "Pausada",
 };
 
-/** Assinatura do HelpClinic: escolher plano (Stripe Checkout) e gerenciar (Portal do cliente). */
+/** Assinatura do HelpVitae: escolher plano (Stripe Checkout) e gerenciar (Portal do cliente). */
 export const AssinaturaPanel: React.FC<{ onNotice: (tone: "ok" | "err", text: string) => void }> = ({ onNotice }) => {
   const [info, setInfo] = useState<BillingInfo | null>(null);
   const [intervalo, setIntervalo] = useState<"mes" | "ano">("mes");

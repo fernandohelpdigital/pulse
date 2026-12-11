@@ -6,7 +6,7 @@ import { criarClinicaBasica } from "./routes-growth.mjs";
 import { audit, getClientIp } from "./security.mjs";
 
 /*
- * Assinatura do HelpClinic pelo Stripe (Checkout + Portal do cliente + webhooks).
+ * Assinatura do HelpVitae pelo Stripe (Checkout + Portal do cliente + webhooks).
  * - A chave fica só no ambiente (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET). Nunca no banco nem no log.
  * - Preços achados pela lookup_key (criados por scripts/stripe-setup.mjs): trocar preço no Stripe não exige deploy.
  * - Sem chave configurada, a tela mostra os planos e avisa que a assinatura ainda não está ligada.
@@ -211,7 +211,7 @@ export async function abrirCheckout(db, stripe, { clinicId, email, plano, interv
   const prices = await stripe("GET", "/prices", { lookup_keys: keys, active: "true", limit: 10 });
   const porKey = new Map((prices?.data || []).map((p) => [p.lookup_key, p.id]));
   if (keys.some((k) => !porKey.get(k))) {
-    throw Object.assign(new Error("Os preços do HelpClinic ainda não foram criados no Stripe."), { status: 503, code: "PRICES_MISSING" });
+    throw Object.assign(new Error("Os preços do HelpVitae ainda não foram criados no Stripe."), { status: 503, code: "PRICES_MISSING" });
   }
   const jaTeveAssinatura = Boolean(atual?.stripe_subscription_id);
   const meta = { clinic_id: clinicId, ...(referral ? { franqueado: referral } : {}) };

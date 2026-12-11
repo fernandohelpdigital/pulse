@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Cria (ou confere) no Stripe os produtos e preços do HelpClinic e o webhook.
+ * Cria (ou confere) no Stripe os produtos e preços do HelpVitae e o webhook.
  * Pode rodar quantas vezes quiser: acha tudo pela lookup_key e pela URL.
  *
  *   STRIPE_SECRET_KEY=... node scripts/stripe-setup.mjs \
@@ -29,8 +29,8 @@ if (!process.env.STRIPE_SECRET_KEY) {
 console.log(`Modo da chave: ${stripeModo()}${dryRun ? " (simulação, nada é criado)" : ""}`);
 
 const itens = [
-  ...PLANOS.map((p) => ({ id: p.id, nome: `HelpClinic ${p.nome}`, desc: `Até ${p.profissionais} profissionais`, mensal: p.mensal })),
-  { id: "extra_prof", nome: "HelpClinic profissional adicional", desc: "Cada profissional além do limite do plano", mensal: EXTRA_PROFISSIONAL_MENSAL },
+  ...PLANOS.map((p) => ({ id: p.id, nome: `HelpVitae ${p.nome}`, desc: `Até ${p.profissionais} profissionais`, mensal: p.mensal })),
+  { id: "extra_prof", nome: "HelpVitae profissional adicional", desc: "Cada profissional além do limite do plano", mensal: EXTRA_PROFISSIONAL_MENSAL },
 ];
 
 for (const item of itens) {
@@ -85,7 +85,7 @@ for (const item of itens) {
       if (lista.length) produtos.push({ product: lista[0].product, prices: lista.map((x) => x.id) });
     }
     const c = await stripeApi("POST", "/billing_portal/configurations", {
-      business_profile: { headline: "HelpClinic, um produto HelpDigital" },
+      business_profile: { headline: "HelpVitae, um produto HelpDigital" },
       default_return_url: webhookUrl ? webhookUrl.replace(/\/api\/public\/stripe\/webhook$/, "/admin/configuracoes") : undefined,
       features: {
         customer_update: { enabled: "true", allowed_updates: ["email", "address", "tax_id"] },
@@ -124,7 +124,7 @@ if (webhookUrl) {
       url: webhookUrl,
       enabled_events: eventos,
       api_version: STRIPE_API_VERSION,
-      description: "HelpClinic: assinaturas",
+      description: "HelpVitae: assinaturas",
     });
     writeFileSync(secretOut, `${w.secret}\n`, { mode: 0o600 });
     console.log(`criado  webhook ${w.id}. Segredo gravado em ${secretOut} (não foi impresso).`);
