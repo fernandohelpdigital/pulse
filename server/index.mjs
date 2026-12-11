@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import cors from "cors";
 import express from "express";
-import { createBillingAdminRouter, createStripeWebhookRouter } from "./billing.mjs";
+import { createBillingAdminRouter, createSignupRouter, createStripeWebhookRouter } from "./billing.mjs";
 import { createActiveClinicMiddleware, createAuthRouter, createDemoGuard, createRateLimiter, createRequireAuth, ensureDemoOwner, hardenInstallation } from "./auth.mjs";
 import { createClinicalRedactor, createFilaRouter } from "./fila.mjs";
 import { backfillClinicMembers, getDb, openDatabase } from "./db.mjs";
@@ -114,6 +114,7 @@ export function createApp({
   app.use("/api/auth", createAuthRouter(db, { rateLimiter }));
   app.use("/api/public/whatsapp", createWhatsAppWebhookRouter(db, wa));
   app.use("/api/public/stripe", createStripeWebhookRouter(db, { log: silent ? {} : console }));
+  app.use("/api/public/assinar", createSignupRouter(db));
   app.use("/api/public", createPublicRouter(db));
   app.use("/api/admin", createClinicalRedactor());
   app.use(
@@ -167,6 +168,15 @@ export function createApp({
         index: false,
       }),
     );
+    // Páginas públicas de vendas (HTML estático em public/): planos para clínicas e revenda para franqueados.
+    for (const pagina of ["planos", "revenda"]) {
+      const arquivo = path.join(DIST_DIR, `${pagina}.html`);
+      app.get([`/${pagina}`, `/${pagina}/`], (_req, res, next) => {
+        if (!fs.existsSync(arquivo)) return next();
+        res.set("Cache-Control", "no-cache");
+        return res.sendFile(arquivo);
+      });
+    }
     const indexHtml = path.join(DIST_DIR, "index.html");
     if (fs.existsSync(indexHtml)) {
       // Página pública da clínica: o título e a prévia do link já saem com o nome da clínica

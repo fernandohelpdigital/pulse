@@ -389,6 +389,14 @@ export const AuthGate: React.FC<AuthGateProps> = ({
             </button>
           )}
 
+          {!needsSetup && (
+            <p className="auth-planos">
+              Ainda não tem conta? <a href="/planos">Teste grátis por 14 dias</a>
+              <span aria-hidden="true"> · </span>
+              <a href="/revenda">Seja revendedor</a>
+            </p>
+          )}
+
           <p className="auth-legal">
             Ao usar o HelpClinic você concorda com os{" "}
             <a href="/termos-de-uso.html" target="_blank" rel="noopener noreferrer">termos de uso</a> e o{" "}

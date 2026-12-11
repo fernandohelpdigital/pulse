@@ -1045,6 +1045,8 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
         <p className="cl-rodape-selo">
           Site feito com HelpClinic, um produto{" "}
           <a href="https://helpdigitalti.com.br" target="_blank" rel="noopener noreferrer">HelpDigital</a>
+          {" · "}
+          <a href="/planos">Quero um site assim para minha clínica</a>
         </p>
       </footer>
 

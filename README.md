@@ -21,7 +21,7 @@ Site da clínica com agendamento e sinal no Pix, agenda, recepção com caixa, p
 | Profissional | R$ 397 | até 5 |
 | Clínica+ | R$ 697 | até 10 |
 
-Profissional adicional por R$ 49/mês. Plano anual com 2 meses grátis e teste de 14 dias. Revenda pelos franqueados HelpDigital. A cobrança pela Stripe ainda está em desenvolvimento.
+Profissional adicional por R$ 49/mês. Plano anual com 40% de desconto (12 meses pagos de uma vez) e teste de 14 dias. Página pública em `/planos` e revenda em `/revenda`. Revenda pelos franqueados HelpDigital. Cobrança pela Stripe (cartão).
 
 ## Sobre
 

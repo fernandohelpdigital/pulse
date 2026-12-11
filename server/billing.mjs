@@ -1,7 +1,9 @@
 import crypto from "node:crypto";
 import express from "express";
-import { createActiveClinicMiddleware, createRequireAuth, hasAccess } from "./auth.mjs";
-import { audit } from "./security.mjs";
+import { addClinicMember, createActiveClinicMiddleware, createRateLimiter, createRequireAuth, createSession, hasAccess, setSessionCookie } from "./auth.mjs";
+import { hashPassword, makeId } from "./db.mjs";
+import { criarClinicaBasica } from "./routes-growth.mjs";
+import { audit, getClientIp } from "./security.mjs";
 
 /*
  * Assinatura do HelpClinic pelo Stripe (Checkout + Portal do cliente + webhooks).
@@ -101,6 +103,13 @@ export function verificarAssinaturaStripe(rawBody, header, secret, { agora = Dat
 }
 
 export function ensureBillingSchema(db) {
+  ensureBillingTables(db);
+  if (!db.prepare("PRAGMA table_info(clinic_subscriptions)").all().some((c) => c.name === "referral")) {
+    db.exec("ALTER TABLE clinic_subscriptions ADD COLUMN referral TEXT NOT NULL DEFAULT ''");
+  }
+}
+
+function ensureBillingTables(db) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS clinic_subscriptions (
       clinic_id TEXT PRIMARY KEY REFERENCES clinics(id) ON DELETE CASCADE,
@@ -114,6 +123,7 @@ export function ensureBillingSchema(db) {
       current_period_end TEXT DEFAULT NULL,
       cancel_at_period_end INTEGER NOT NULL DEFAULT 0,
       livemode INTEGER NOT NULL DEFAULT 0,
+      referral TEXT NOT NULL DEFAULT '',
       updated_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_clinic_subs_sub ON clinic_subscriptions(stripe_subscription_id);
@@ -195,6 +205,38 @@ function publicUrl(req) {
   return base || `${req.protocol}://${req.get("host")}`;
 }
 
+/** Abre a sessão do Stripe Checkout de uma clínica. Lança erro com status/code se faltar preço. */
+export async function abrirCheckout(db, stripe, { clinicId, email, plano, intervalo, extras = 0, base, atual = null, referral = "" }) {
+  const keys = [lookupKey(plano.id, intervalo), ...(extras ? [lookupKey("extra_prof", intervalo)] : [])];
+  const prices = await stripe("GET", "/prices", { lookup_keys: keys, active: "true", limit: 10 });
+  const porKey = new Map((prices?.data || []).map((p) => [p.lookup_key, p.id]));
+  if (keys.some((k) => !porKey.get(k))) {
+    throw Object.assign(new Error("Os preços do HelpClinic ainda não foram criados no Stripe."), { status: 503, code: "PRICES_MISSING" });
+  }
+  const jaTeveAssinatura = Boolean(atual?.stripe_subscription_id);
+  const meta = { clinic_id: clinicId, ...(referral ? { franqueado: referral } : {}) };
+  return stripe("POST", "/checkout/sessions", {
+    mode: "subscription",
+    locale: "pt-BR",
+    client_reference_id: clinicId,
+    ...(atual?.stripe_customer_id ? { customer: atual.stripe_customer_id } : { customer_email: email }),
+    line_items: [
+      { price: porKey.get(keys[0]), quantity: 1 },
+      ...(extras ? [{ price: porKey.get(keys[1]), quantity: extras }] : []),
+    ],
+    allow_promotion_codes: "true",
+    billing_address_collection: "required",
+    tax_id_collection: { enabled: "true" },
+    metadata: meta,
+    subscription_data: {
+      metadata: meta,
+      ...(jaTeveAssinatura ? {} : { trial_period_days: TRIAL_DIAS }),
+    },
+    success_url: `${base}/admin/configuracoes?assinatura=ok`,
+    cancel_url: `${base}/admin/configuracoes?assinatura=cancelada`,
+  });
+}
+
 /** Rotas do painel: /api/admin/billing */
 export function createBillingAdminRouter(db, { stripe = stripeApi } = {}) {
   ensureBillingSchema(db);
@@ -250,33 +292,14 @@ export function createBillingAdminRouter(db, { stripe = stripeApi } = {}) {
       if (atual?.stripe_subscription_id && ["active", "trialing", "past_due"].includes(atual.status)) {
         return res.status(409).json({ error: "A clínica já tem assinatura. Use Gerenciar assinatura para trocar de plano.", code: "ALREADY_SUBSCRIBED" });
       }
-      const keys = [lookupKey(plano.id, intervalo), ...(extras ? [lookupKey("extra_prof", intervalo)] : [])];
-      const prices = await stripe("GET", "/prices", { lookup_keys: keys, active: "true", limit: 10 });
-      const porKey = new Map((prices?.data || []).map((p) => [p.lookup_key, p.id]));
-      if (keys.some((k) => !porKey.get(k))) {
-        return res.status(503).json({ error: "Os preços do HelpClinic ainda não foram criados no Stripe.", code: "PRICES_MISSING" });
-      }
-      const base = publicUrl(req);
-      const jaTeveAssinatura = Boolean(atual?.stripe_subscription_id);
-      const session = await stripe("POST", "/checkout/sessions", {
-        mode: "subscription",
-        locale: "pt-BR",
-        client_reference_id: req.clinic.id,
-        ...(atual?.stripe_customer_id ? { customer: atual.stripe_customer_id } : { customer_email: req.user.email }),
-        line_items: [
-          { price: porKey.get(keys[0]), quantity: 1 },
-          ...(extras ? [{ price: porKey.get(keys[1]), quantity: extras }] : []),
-        ],
-        allow_promotion_codes: "true",
-        billing_address_collection: "required",
-        tax_id_collection: { enabled: "true" },
-        metadata: { clinic_id: req.clinic.id },
-        subscription_data: {
-          metadata: { clinic_id: req.clinic.id },
-          ...(jaTeveAssinatura ? {} : { trial_period_days: TRIAL_DIAS }),
-        },
-        success_url: `${base}/admin/configuracoes?assinatura=ok`,
-        cancel_url: `${base}/admin/configuracoes?assinatura=cancelada`,
+      const session = await abrirCheckout(db, stripe, {
+        clinicId: req.clinic.id,
+        email: req.user.email,
+        plano,
+        intervalo,
+        extras,
+        base: publicUrl(req),
+        atual,
       });
       audit(db, req, "billing.checkout_started", { meta: { plan: plano.id, interval: intervalo, extras } });
       res.json({ url: session.url });
@@ -343,5 +366,73 @@ export function createStripeWebhookRouter(db, { stripe = stripeApi, log = consol
     }
   });
 
+  return router;
+}
+
+/**
+ * Cadastro público da página de planos: cria a conta do dono, a clínica em branco e abre o
+ * Checkout com 14 dias grátis. Se o Stripe falhar, a conta fica criada e o dono assina depois
+ * em Configurações.
+ */
+export function createSignupRouter(db, { stripe = stripeApi, limiter = createRateLimiter({ windowMs: 60 * 60 * 1000, maxAttempts: 8 }) } = {}) {
+  ensureBillingSchema(db);
+  const router = express.Router();
+  router.post("/", async (req, res) => {
+    const ip = getClientIp(req);
+    const gate = limiter.check(`signup:${ip}`);
+    if (!gate.allowed) return res.status(429).json({ error: "Muitas tentativas. Tente de novo mais tarde.", code: "RATE_LIMITED" });
+    limiter.hit(`signup:${ip}`);
+
+    const b = req.body || {};
+    const nome = String(b.nome || "").trim().slice(0, 120);
+    const email = String(b.email || "").trim().toLowerCase().slice(0, 160);
+    const senha = String(b.senha || "");
+    const clinica = String(b.clinica || "").trim().slice(0, 140);
+    const whatsapp = String(b.whatsapp || "").replace(/\D/g, "").slice(0, 15);
+    const referral = String(b.ref || "").replace(/[^\w.-]/g, "").slice(0, 60);
+    const plano = PLANOS.find((p) => p.id === b.plano) || PLANOS[1];
+    const intervalo = b.intervalo === "ano" ? "ano" : "mes";
+    const extras = Math.max(0, Math.min(50, Math.floor(Number(b.extras) || 0)));
+
+    if (nome.length < 2) return res.status(400).json({ error: "Informe o seu nome.", code: "INVALID_NAME" });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "E-mail inválido.", code: "INVALID_EMAIL" });
+    if (senha.length < 10 || senha.length > 256) return res.status(400).json({ error: "A senha precisa ter pelo menos 10 caracteres.", code: "WEAK_PASSWORD" });
+    if (clinica.length < 2) return res.status(400).json({ error: "Informe o nome da clínica.", code: "INVALID_CLINIC" });
+    if (!stripeConfigurado()) return res.status(503).json({ error: "As assinaturas online estão em manutenção. Fale com a gente no WhatsApp.", code: "BILLING_DISABLED" });
+    if (db.prepare("SELECT 1 FROM users WHERE lower(email) = ?").get(email)) {
+      return res.status(409).json({ error: "Já existe uma conta com esse e-mail. Entre no painel e assine em Configurações.", code: "EMAIL_EXISTS" });
+    }
+
+    const now = new Date().toISOString();
+    const userId = makeId("usr");
+    let clinicId;
+    db.exec("BEGIN");
+    try {
+      clinicId = criarClinicaBasica(db, { name: clinica, whatsapp, email });
+      db.prepare(`
+        INSERT INTO users (id, name, email, password_hash, role, default_clinic_id, active, created_at)
+        VALUES (?, ?, ?, ?, 'owner', ?, 1, ?)
+      `).run(userId, nome, email, hashPassword(senha), clinicId, now);
+      addClinicMember(db, userId, clinicId, "owner");
+      db.prepare(`
+        INSERT INTO clinic_subscriptions (clinic_id, referral, status, updated_at) VALUES (?, ?, 'pendente', ?)
+        ON CONFLICT(clinic_id) DO UPDATE SET referral = excluded.referral
+      `).run(clinicId, referral, now);
+      db.exec("COMMIT");
+    } catch (err) {
+      db.exec("ROLLBACK");
+      return res.status(err.status || 500).json({ error: err.message || "Não foi possível criar a conta.", code: err.code || "SIGNUP_FAILED" });
+    }
+    audit(db, req, "billing.signup", { userId, clinicId, meta: { plan: plano.id, interval: intervalo, referral } });
+    const { rawToken } = createSession(db, userId, req);
+    setSessionCookie(req, res, rawToken);
+    try {
+      const base = publicUrl(req);
+      const session = await abrirCheckout(db, stripe, { clinicId, email, plano, intervalo, extras, base, referral });
+      return res.status(201).json({ url: session.url });
+    } catch (err) {
+      return res.status(201).json({ url: "/admin/configuracoes#assinatura", warning: "Conta criada. Termine a assinatura em Configurações." });
+    }
+  });
   return router;
 }

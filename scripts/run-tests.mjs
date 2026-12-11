@@ -42,7 +42,8 @@ import { backfillClinicMembers, hashPassword, openDatabase } from "../server/db.
 import { hardenInstallation } from "../server/auth.mjs";
 import { origemPublica, verifyAuditChain, audit, auditFieldPaths, isDemoEnabled, LEGACY_DEMO_PASSWORD } from "../server/security.mjs";
 import crypto from "node:crypto";
-import { resumoAssinatura, valorAnual, verificarAssinaturaStripe } from "../server/billing.mjs";
+import express from "express";
+import { createSignupRouter, resumoAssinatura, valorAnual, verificarAssinaturaStripe } from "../server/billing.mjs";
 
 let passed = 0;
 let failed = 0;
@@ -376,6 +377,62 @@ try {
     const HD = { "Content-Type": "application/json", Cookie: (demo.headers.get("set-cookie") || "").split(";")[0] };
     const bloq = await httpJson("/api/admin/billing/checkout", { method: "POST", headers: HD, body: JSON.stringify({ plan: "essencial" }) });
     assert.equal(bloq.status, 403);
+  });
+
+  await test("Página de planos: cadastro público valida, cria clínica + dono e abre o Checkout com 14 dias", async () => {
+    const J = { "Content-Type": "application/json" };
+    const base = { nome: "Dra Teste", clinica: "Clínica Planos", email: "planos@teste.helpclinic", senha: "SenhaForte!2026", plano: "essencial", intervalo: "ano", ref: "goiania-01" };
+    const curta = await httpJson("/api/public/assinar", { method: "POST", headers: J, body: JSON.stringify({ ...base, senha: "curta" }) });
+    assert.equal(curta.status, 400);
+    assert.equal(curta.json.code, "WEAK_PASSWORD");
+    const semChave = await httpJson("/api/public/assinar", { method: "POST", headers: J, body: JSON.stringify(base) });
+    assert.equal(semChave.status, 503);
+    assert.equal(db.prepare("SELECT COUNT(*) n FROM users WHERE email = ?").get(base.email).n, 0);
+
+    // Stripe falso: confere o que vai para o Checkout sem sair para a rede.
+    const chamadas = [];
+    const fake = async (method, p, params) => {
+      chamadas.push({ method, p, params });
+      if (p === "/prices") return { data: params.lookup_keys.map((k) => ({ id: `price_${k}`, lookup_key: k })) };
+      return { id: "cs_teste", url: "https://checkout.stripe.test/cs_teste" };
+    };
+    const mini = express();
+    mini.use(express.json());
+    mini.use("/assinar", createSignupRouter(db, { stripe: fake }));
+    const srv = mini.listen(0, "127.0.0.1");
+    await new Promise((r) => srv.once("listening", r));
+    const url = `http://127.0.0.1:${srv.address().port}/assinar`;
+    const antes = process.env.STRIPE_SECRET_KEY;
+    process.env.STRIPE_SECRET_KEY = "sk_test_falsa";
+    try {
+      const ok = await fetch(url, { method: "POST", headers: J, body: JSON.stringify(base) });
+      const okJson = await ok.json();
+      assert.equal(ok.status, 201, JSON.stringify(okJson));
+      assert.equal(okJson.url, "https://checkout.stripe.test/cs_teste");
+      assert.match(ok.headers.get("set-cookie") || "", /=/);
+      const user = db.prepare("SELECT id, role, default_clinic_id FROM users WHERE email = ?").get(base.email);
+      assert.equal(user.role, "owner");
+      const membro = db.prepare("SELECT role FROM clinic_members WHERE user_id = ? AND clinic_id = ?").get(user.id, user.default_clinic_id);
+      assert.equal(membro.role, "owner");
+      assert.equal(db.prepare("SELECT referral FROM clinic_subscriptions WHERE clinic_id = ?").get(user.default_clinic_id).referral, "goiania-01");
+      const sessao = chamadas.find((c) => c.p === "/checkout/sessions").params;
+      assert.equal(sessao.subscription_data.trial_period_days, 14);
+      assert.equal(sessao.metadata.franqueado, "goiania-01");
+      assert.equal(sessao.line_items[0].price, "price_helpclinic_essencial_anual");
+      const dup = await fetch(url, { method: "POST", headers: J, body: JSON.stringify(base) });
+      assert.equal(dup.status, 409);
+    } finally {
+      if (antes === undefined) delete process.env.STRIPE_SECRET_KEY;
+      else process.env.STRIPE_SECRET_KEY = antes;
+      srv.close();
+    }
+    if (fs.existsSync(path.resolve("dist/planos.html"))) {
+      for (const pagina of ["/planos", "/revenda"]) {
+        const r = await httpJson(pagina);
+        assert.equal(r.status, 200);
+        assert.match(r.text, /HelpClinic/);
+      }
+    }
   });
 
   await test("Demo pública (HelpClinic): conta demo não cria clínica, não troca senha, não liga WhatsApp/API", async () => {

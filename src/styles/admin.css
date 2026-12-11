@@ -3860,6 +3860,8 @@ html.sem-transicao *::after {
 .ag-hour-slot:disabled .ag-slot-hint { display: none; }
 
 /* Termos e privacidade abaixo do login */
+.auth-planos { margin: 16px 0 0; font-size: 0.9rem; text-align: center; }
+.auth-planos a { color: var(--acao); font-weight: 600; }
 .auth-legal { margin: 14px 0 0; font-size: 0.8rem; line-height: 1.45; opacity: 0.7; }
 .auth-legal a { color: inherit; text-decoration: underline; }
 
