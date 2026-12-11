@@ -33,6 +33,7 @@ const itens = [
   { id: "extra_prof", nome: "HelpClinic profissional adicional", desc: "Cada profissional além do limite do plano", mensal: EXTRA_PROFISSIONAL_MENSAL },
 ];
 
+const produtoDoItem = new Map();
 for (const item of itens) {
   for (const intervalo of ["mes", "ano"]) {
     const key = lookupKey(item.id, intervalo);
@@ -47,12 +48,22 @@ for (const item of itens) {
       console.log(`criaria ${key}  R$ ${(valor / 100).toFixed(2)}`);
       continue;
     }
-    // Produto: um por plano, achado pelo metadata.
-    const prods = await stripeApi("GET", "/products/search", { query: `metadata['helpclinic_item']:'${item.id}'` });
-    let prod = prods?.data?.[0];
+    // Produto: um por plano (mensal e anual juntos, senão o portal do cliente recusa).
+    // A busca do Stripe demora a indexar produto novo, então primeiro olha o que já foi
+    // criado nesta rodada e o produto do preço do outro intervalo.
+    let prod = produtoDoItem.get(item.id) ? { id: produtoDoItem.get(item.id) } : null;
+    if (!prod) {
+      const outro = await stripeApi("GET", "/prices", { lookup_keys: [lookupKey(item.id, intervalo === "ano" ? "mes" : "ano")], limit: 1 });
+      if (outro?.data?.[0]?.product) prod = { id: outro.data[0].product };
+    }
+    if (!prod) {
+      const prods = await stripeApi("GET", "/products/search", { query: `metadata['helpclinic_item']:'${item.id}' AND active:'true'` });
+      prod = prods?.data?.[0] || null;
+    }
     if (!prod) {
       prod = await stripeApi("POST", "/products", { name: item.nome, description: item.desc, metadata: { helpclinic_item: item.id } });
     }
+    produtoDoItem.set(item.id, prod.id);
     const novo = await stripeApi("POST", "/prices", {
       product: prod.id,
       currency: "brl",
@@ -118,6 +129,13 @@ if (webhookUrl) {
   } else {
     if (!secretOut) {
       console.error("Informe --secret-out para guardar o segredo do webhook.");
+      process.exit(1);
+    }
+    // Confere antes se dá para gravar o segredo: ele só aparece na criação do endpoint.
+    try {
+      writeFileSync(secretOut, "", { mode: 0o600 });
+    } catch (err) {
+      console.error(`Não consigo gravar em ${secretOut} (${err.code}). Nada foi criado no Stripe.`);
       process.exit(1);
     }
     const w = await stripeApi("POST", "/webhook_endpoints", {
