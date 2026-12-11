@@ -153,13 +153,13 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   return (
     <div className="auth-stage">
       <div className="auth-shell">
-        <aside className="auth-rail" aria-label="Resumo do HelpClinic">
+        <aside className="auth-rail" aria-label="Resumo do HelpVitae">
           <div className="auth-rail-top">
             <div className="auth-rail-brand">
               <span className="auth-rail-mark">
                 <PulsoLogo size={22} />
               </span>
-              <span>HelpClinic</span>
+              <span>HelpVitae</span>
             </div>
             <HelpDigitalSelo variante="branca" className="auth-rail-selo" />
 
@@ -371,7 +371,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                     ? "Criando conta..."
                     : "Entrando..."
                   : needsSetup
-                    ? "Criar conta e abrir o HelpClinic"
+                    ? "Criar conta e abrir o HelpVitae"
                     : "Entrar com e-mail e senha"}
               </span>
               <ArrowRight size={18} strokeWidth={2} />
@@ -398,7 +398,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
           )}
 
           <p className="auth-legal">
-            Ao usar o HelpClinic você concorda com os{" "}
+            Ao usar o HelpVitae você concorda com os{" "}
             <a href="/termos-de-uso.html" target="_blank" rel="noopener noreferrer">termos de uso</a> e o{" "}
             <a href="/privacidade.html" target="_blank" rel="noopener noreferrer">aviso de privacidade</a>.
           </p>

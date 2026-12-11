@@ -1,5 +1,5 @@
 /* ==========================================================================
-   HelpClinic — Estilos dos Milestones M12 (TV), M13 (CRM + Ficha 360) e M14 (Radar)
+   HelpVitae — Estilos dos Milestones M12 (TV), M13 (CRM + Ficha 360) e M14 (Radar)
    100% baseado nos tokens oficiais de src/styles/tokens.css.
    Zero cores hex/rgb hardcoded. Zero transition: all. Zero backdrop-filter.
    ========================================================================== */
@@ -1740,7 +1740,7 @@
 }
 .p360-svc-chip:hover { border-color: var(--acao); color: var(--acao); }
 
-/* Avisos do Radar (envio pelo WhatsApp do HelpClinic) */
+/* Avisos do Radar (envio pelo WhatsApp do HelpVitae) */
 .radar-notice {
   display: flex;
   align-items: center;

@@ -733,7 +733,7 @@ export function openDatabase(dbPath = process.env.PULSO_DB_PATH || DEFAULT_DB_PA
   ensureColumn(db, "users", "totp_verified_at", "TEXT DEFAULT NULL");
   ensureColumn(db, "users", "totp_last_step", "INTEGER DEFAULT NULL");
   ensureColumn(db, "users", "totp_recovery_hashes_json", "TEXT NOT NULL DEFAULT '[]'");
-  // HelpClinic: so o administrador da plataforma cria e clona clinicas (Agencia).
+  // HelpVitae: so o administrador da plataforma cria e clona clinicas (Agencia).
   ensureColumn(db, "users", "is_platform_admin", "INTEGER NOT NULL DEFAULT 0");
   // Instalacao antiga: quem criou a instalacao (primeiro usuario) vira o administrador.
   if (!db.prepare("SELECT 1 FROM users WHERE is_platform_admin = 1 LIMIT 1").get()) {

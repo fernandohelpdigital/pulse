@@ -612,7 +612,7 @@ export function createRequireApiKey(db, requiredScope = "read") {
  */
 /**
  * Equipe de demonstração: uma pessoa de cada acesso na clínica demo, para ver o
- * HelpClinic como a recepção, a enfermagem e o médico veem. Não têm senha conhecida
+ * HelpVitae como a recepção, a enfermagem e o médico veem. Não têm senha conhecida
  * (senha aleatória): só entram pelo botão da demo, e só com o modo demo ligado.
  */
 export const DEMO_TEAM = {
@@ -663,7 +663,7 @@ function ensureDemoMember(db, key) {
 }
 
 /**
- * HelpClinic: instalacao que ja tinha clinicas antes de ligar o modo demo nao passa pelo seed,
+ * HelpVitae: instalacao que ja tinha clinicas antes de ligar o modo demo nao passa pelo seed,
  * entao a dona demo nao existe. Cria so ela, dona apenas da clinica de exemplo, com senha
  * aleatoria que ninguem ve (entra-se pelo botao/link da demo).
  */
@@ -720,7 +720,7 @@ export function createDemoGuard(db) {
     // Admin da plataforma (dona da instalacao) nunca e travado aqui.
     if (session.user.isPlatformAdmin || session.user.is_platform_admin) return next();
     return res.status(403).json({
-      error: "Na demonstração esta ação fica desligada. Assine o HelpClinic para usar de verdade.",
+      error: "Na demonstração esta ação fica desligada. Assine o HelpVitae para usar de verdade.",
       code: "DEMO_READONLY",
     });
   };
@@ -1131,8 +1131,8 @@ export function createAuthRouter(db, { rateLimiter = createRateLimiter() } = {})
     audit(db, req, "auth.totp_setup_started", { userId: row.id, status: 200 });
     return res.json({
       secret,
-      otpauthUrl: buildOtpAuthUri({ secret, accountName: row.email, issuer: "HelpClinic" }),
-      issuer: "HelpClinic",
+      otpauthUrl: buildOtpAuthUri({ secret, accountName: row.email, issuer: "HelpVitae" }),
+      issuer: "HelpVitae",
       accountName: row.email,
     });
   });

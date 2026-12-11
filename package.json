@@ -1,7 +1,7 @@
 {
-  "name": "helpclinic",
+  "name": "helpvitae",
   "version": "1.0.0",
-  "description": "HelpClinic: gestão de clínicas por assinatura. Site com agendamento e sinal no Pix, agenda, recepção, prontuário, WhatsApp com IA, CRM, financeiro e BPA do SUS.",
+  "description": "HelpVitae: gestão de clínicas por assinatura. Site com agendamento e sinal no Pix, agenda, recepção, prontuário, WhatsApp com IA, CRM, financeiro e BPA do SUS.",
   "private": true,
   "type": "module",
   "license": "UNLICENSED",

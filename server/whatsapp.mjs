@@ -1,10 +1,10 @@
 /**
- * WhatsApp do HelpClinic: Conversas + Conexoes, uma conexao por clinica.
+ * WhatsApp do HelpVitae: Conversas + Conexoes, uma conexao por clinica.
  *
  * Provedores:
  *  - baileys   QR Code (WhatsApp Web, NAO oficial: volume baixo, risco de bloqueio do numero)
  *  - meta      API oficial da Meta (Cloud API)
- *  - evolution / zapi / uazapi / waha   gateways que recebem pelo webhook do HelpClinic
+ *  - evolution / zapi / uazapi / waha   gateways que recebem pelo webhook do HelpVitae
  *
  * Portado do ZapFlow (mesmo autor), sem IA nem respostas automaticas: aqui so atendimento humano.
  */
@@ -612,7 +612,7 @@ export function createWhatsAppService(db, { dataDir = process.env.PULSO_WHATSAPP
         auth: state,
         printQRInTerminal: false,
         logger: pino({ level: "silent" }),
-        browser: ["HelpClinic", "Chrome", "1.0.0"],
+        browser: ["HelpVitae", "Chrome", "1.0.0"],
         syncFullHistory: false,
       });
       s.sock = sock;

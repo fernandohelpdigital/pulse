@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src=".github/readme/pulsinho.png" width="96" alt="HelpClinic" />
+<img src=".github/readme/pulsinho.png" width="96" alt="HelpVitae" />
 
-# HelpClinic
+# HelpVitae
 
 **Gestão de clínicas por assinatura.**
 
@@ -52,8 +52,8 @@ A recepcionista recebe direto na fila do dia, em **Atendimentos**. Todo paciente
 
 | Forma | Como funciona |
 | --- | --- |
-| **Pix** | O HelpClinic gera o QR e o copia e cola na hora, com a chave Pix da clínica e o valor certo. O paciente paga, cai direto na conta da clínica, e a recepção confirma em **Pix caiu, confirmar**. Se ele pagar a chave sem o QR, é só escolher Pix e confirmar. |
-| **Dinheiro** | Informe quanto o paciente entregou e o HelpClinic mostra o troco. |
+| **Pix** | O HelpVitae gera o QR e o copia e cola na hora, com a chave Pix da clínica e o valor certo. O paciente paga, cai direto na conta da clínica, e a recepção confirma em **Pix caiu, confirmar**. Se ele pagar a chave sem o QR, é só escolher Pix e confirmar. |
+| **Dinheiro** | Informe quanto o paciente entregou e o HelpVitae mostra o troco. |
 | **Débito ou crédito** | Passou na maquininha, confirma. |
 
 Ao lado da fila fica o **Caixa de hoje**: o total do dia e quanto entrou em dinheiro, Pix, débito e crédito. O dinheiro é o que tem que estar na gaveta no fim do dia. Relatórios, despesas e repasse ficam com a gestão.
@@ -71,7 +71,7 @@ A chave Pix da clínica é cadastrada pela gestão em **Estúdio do Site**. Sem 
 
 - Node.js 22.13 ou superior (recomendado: a versão LTS).
 - npm (vem junto com o Node).
-- Para WhatsApp, IA e outras integrações, as contas e chaves de cada serviço, configuradas dentro do HelpClinic.
+- Para WhatsApp, IA e outras integrações, as contas e chaves de cada serviço, configuradas dentro do HelpVitae.
 
 ## Instalação e execução
 
@@ -99,11 +99,11 @@ Abra <http://127.0.0.1:4320>. O site da clínica fica na raiz e o painel em `/ad
 O repositório tem um `Dockerfile`.
 
 ```bash
-docker build -t helpclinic .
-docker run -d --name helpclinic --restart unless-stopped -p 4320:4320 -v helpclinic-data:/app/data helpclinic
+docker build -t helpvitae .
+docker run -d --name helpvitae --restart unless-stopped -p 4320:4320 -v helpvitae-data:/app/data helpvitae
 ```
 
-Abra <http://127.0.0.1:4320/admin>. Para parar e iniciar de novo: `docker stop helpclinic` e `docker start helpclinic`. Os dados continuam no volume `helpclinic-data`.
+Abra <http://127.0.0.1:4320/admin>. Para parar e iniciar de novo: `docker stop helpvitae` e `docker start helpvitae`. Os dados continuam no volume `helpvitae-data`.
 
 **No Dokploy:** crie um serviço do tipo **Application**, escolha **GitHub** como fonte e informe `https://github.com/fernandohelpdigital/pulse`. O Dokploy acha o `Dockerfile` sozinho. Coloque a porta do container `4320`, ligue um domínio com HTTPS pelo proxy da plataforma e adicione um volume persistente com destino **`/app/data`**.
 
@@ -113,14 +113,14 @@ Abra <http://127.0.0.1:4320/admin>. Para parar e iniciar de novo: `docker stop h
 
 ### Num servidor (VPS), use um domínio com HTTPS
 
-Coloque um proxy com HTTPS na frente: o do Dokploy ou Coolify, Caddy (`seu-dominio { reverse_proxy 127.0.0.1:4320 }`) ou Nginx com Let's Encrypt. Se o proxy estiver em outra máquina, informe-o em `PULSO_TRUST_PROXY`. Com `NODE_ENV=production` o HelpClinic desliga a demonstração, fecha o CORS e passa a pedir o código de instalação.
+Coloque um proxy com HTTPS na frente: o do Dokploy ou Coolify, Caddy (`seu-dominio { reverse_proxy 127.0.0.1:4320 }`) ou Nginx com Let's Encrypt. Se o proxy estiver em outra máquina, informe-o em `PULSO_TRUST_PROXY`. Com `NODE_ENV=production` o HelpVitae desliga a demonstração, fecha o CORS e passa a pedir o código de instalação.
 
 | Variável | Para quê |
 | --- | --- |
 | `PORT` / `HOST` | Porta (padrão `4320`) e endereço (padrão `127.0.0.1`; no Docker, `0.0.0.0`). |
 | `NODE_ENV=production` | Modo produção: sem demo, CORS fechado e código de instalação. |
 | `PULSO_SETUP_TOKEN` | Código de instalação fixo (senão um aleatório sai no log). |
-| `PULSO_PUBLIC_URL` | Endereço da clínica na internet (ex.: `https://pulso.suaclinica.com.br`). É ele que vai nos links de confirmação, triagem e Pix. Sem ela, o HelpClinic usa o endereço por onde a equipe entrou no painel. |
+| `PULSO_PUBLIC_URL` | Endereço da clínica na internet (ex.: `https://pulso.suaclinica.com.br`). É ele que vai nos links de confirmação, triagem e Pix. Sem ela, o HelpVitae usa o endereço por onde a equipe entrou no painel. |
 | `PULSO_TRUST_PROXY` | Proxy reverso confiável (ex.: `1`, `loopback`, `10.0.0.0/8`). |
 | `PULSO_DEMO=1` | Liga a clínica de demonstração (vem desligada). Não use num servidor aberto. |
 | `PULSO_PUBLIC_RATE_MAX` | Quantas gravações pelo site cada IP faz a cada 15 min (padrão `20`). |
@@ -144,7 +144,7 @@ npm run dev
 
 ## Primeiro acesso
 
-Na primeira vez que abre o painel, o HelpClinic pede a conta de quem manda na clínica e depois guia o primeiro acesso, passo a passo:
+Na primeira vez que abre o painel, o HelpVitae pede a conta de quem manda na clínica e depois guia o primeiro acesso, passo a passo:
 
 1. **Clínica:** nome, especialidade, WhatsApp e endereço.
 2. **Horário:** dias e horas de atendimento.
@@ -157,13 +157,13 @@ Dá para pular e voltar depois. Recepção, enfermagem e profissionais entram co
 
 ### Esqueceu a senha?
 
-No computador ou servidor onde o HelpClinic roda, na pasta do projeto:
+No computador ou servidor onde o HelpVitae roda, na pasta do projeto:
 
 ```bash
 node scripts/usuario.mjs --email voce@clinica.com --senha 'SenhaNovaForte!2026'
 ```
 
-No Docker: `docker exec -it helpclinic node scripts/usuario.mjs --email voce@clinica.com --senha '...'`.
+No Docker: `docker exec -it helpvitae node scripts/usuario.mjs --email voce@clinica.com --senha '...'`.
 
 ## Comandos disponíveis
 
@@ -201,7 +201,7 @@ data/                   Banco local, chaves e arquivos (nunca vai para o git)
 
 ## LGPD, termos e privacidade
 
-Dados de saúde são **dados sensíveis** pela LGPD. A clínica que instala o HelpClinic é a controladora deles. O que o HelpClinic já faz por ela:
+Dados de saúde são **dados sensíveis** pela LGPD. A clínica que instala o HelpVitae é a controladora deles. O que o HelpVitae já faz por ela:
 
 - **Aviso de privacidade pronto** para o paciente, em [`/privacidade.html`](./POLITICA-DE-PRIVACIDADE.md), com link no agendamento, na triagem e no login. Troque os campos entre colchetes pelos dados da sua clínica.
 - **[Termos de uso](./TERMOS-DE-USO.md)** do software, em `/termos-de-uso.html`.
@@ -219,7 +219,7 @@ Dados de saúde são **dados sensíveis** pela LGPD. A clínica que instala o He
 
 ## Origem e créditos
 
-O HelpClinic é baseado no [Pulso](https://github.com/matheusmongarde/pulse), de Matheus Mongarde, distribuído sob a licença MIT. O aviso de copyright original está em [`LICENSE`](./LICENSE).
+O HelpVitae é baseado no [Pulso](https://github.com/matheusmongarde/pulse), de Matheus Mongarde, distribuído sob a licença MIT. O aviso de copyright original está em [`LICENSE`](./LICENSE).
 
 - Mascote feito com o [Open Bot Avatar](https://github.com/DominikScholz/open-bot-avatar) (MIT).
 - Modelo 3D do corpo: *Écorché*, licença [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (veja `public/anatomia`).
