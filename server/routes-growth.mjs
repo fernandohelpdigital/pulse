@@ -1165,6 +1165,66 @@ async function createStandalonePixCharge(db, clinic, body = {}) {
  * - Chaves API v1 (/api-keys/*)
  * - Webhooks (/webhooks/*)
  */
+/** Cria uma clínica em branco (usada pela Agência e pelo cadastro público dos planos). */
+export function criarClinicaBasica(db, body = {}) {
+    const name = String(body.name || "").trim().slice(0, 140);
+    if (!name) throw Object.assign(new Error("Informe o nome da clínica."), { status: 400, code: "MISSING_NAME" });
+    const slug = ensureUniqueSlug(db, body.slug || name);
+    const specialty = String(body.specialty || "Clínica Médica & Especialidades").trim().slice(0, 160);
+    const palette = String(body.palette || "azul").trim().toLowerCase();
+    const preset = PALETTE_PRESETS.find((p) => p.key === palette) || PALETTE_PRESETS[0];
+    const primaryColor =
+      body.primaryColor && /^#[0-9a-fA-F]{6}$/.test(String(body.primaryColor))
+        ? String(body.primaryColor)
+        : preset.primaryColor;
+
+    const id = makeId("cli");
+    const nowIso = new Date().toISOString();
+    const pixKey = String(body.pixKey || "").trim();
+    const pixKeyType = body.pixKeyType ? String(body.pixKeyType) : detectPixKeyType(pixKey);
+    const city = String(body.city || "São Paulo").trim().slice(0, 80);
+    const state = String(body.state || "SP").trim().toUpperCase().slice(0, 2);
+
+    db.prepare(`
+      INSERT INTO clinics (
+        id, slug, name, specialty, tagline, hero_headline, hero_subheadline,
+        palette, primary_color, phone, whatsapp, email, address, city, state, maps_url,
+        google_rating, google_reviews_count, pix_key, pix_key_type, pix_merchant_name, pix_merchant_city,
+        deposit_policy, deposit_required, avg_ticket_cents, opening_hours_json, opening_hours_label,
+        hero_image, gallery_json, testimonials_json, faqs_json, tv_notice, is_demo, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', 0, 0, ?, ?, ?, ?, ?, 1, ?, ?, 'Segunda a sexta, 8h às 19h', '/clinica/medico-1.webp', '[]', '[]', '[]', ?, ?, ?, ?)
+    `).run(
+      id,
+      slug,
+      name,
+      specialty,
+      String(body.tagline || "Atendimento pontual com agendamento online e sinal no Pix.").slice(0, 240),
+      String(body.heroHeadline || `${name}: agende seu horário online sem fila de espera.`).slice(0, 240),
+      String(body.heroSubheadline || "Escolha o especialista, garanta a vaga com sinal abatido na consulta e chegue com a pré-triagem pronta.").slice(0, 420),
+      preset.key,
+      primaryColor,
+      String(body.phone || "").trim().slice(0, 40),
+      normalizePhoneDigits(body.whatsapp || body.phone || ""),
+      String(body.email || "").trim().slice(0, 120),
+      String(body.address || "").trim().slice(0, 240),
+      city,
+      state,
+      pixKey,
+      pixKeyType,
+      String(body.pixMerchantName || name).slice(0, 25),
+      String(body.pixMerchantCity || city).slice(0, 15),
+      String(body.depositPolicy || "Sinal abatido integralmente na consulta. Reagendamento gratuito com até 12h de antecedência."),
+      Math.max(0, Math.round(Number(body.avgTicketCents || 38000))),
+      JSON.stringify(DEFAULT_OPENING_HOURS),
+      "Bem-vindo! Acompanhe sua chamada no painel da recepção.",
+      body.isDemo ? 1 : 0,
+      nowIso,
+      nowIso,
+    );
+
+    return id;
+}
+
 export function createGrowthAdminRouter(db) {
   const router = express.Router();
   const requireAuth = createRequireAuth(db);
@@ -2146,64 +2206,12 @@ export function createGrowthAdminRouter(db) {
       audit(db, req, "clinic.create_denied", { status: 403 });
       return res.status(403).json({ error: "Só o administrador do HelpClinic cria novas clínicas.", code: "PLATFORM_ADMIN_ONLY" });
     }
-    const body = req.body || {};
-    const name = String(body.name || "").trim().slice(0, 140);
-    if (!name) {
-      return res.status(400).json({ error: "Informe o nome da clínica.", code: "MISSING_NAME" });
+    let id;
+    try {
+      id = criarClinicaBasica(db, req.body || {});
+    } catch (err) {
+      return res.status(err.status || 500).json({ error: err.message, code: err.code || "CLINIC_CREATE_FAILED" });
     }
-    const slug = ensureUniqueSlug(db, body.slug || name);
-    const specialty = String(body.specialty || "Clínica Médica & Especialidades").trim().slice(0, 160);
-    const palette = String(body.palette || "azul").trim().toLowerCase();
-    const preset = PALETTE_PRESETS.find((p) => p.key === palette) || PALETTE_PRESETS[0];
-    const primaryColor =
-      body.primaryColor && /^#[0-9a-fA-F]{6}$/.test(String(body.primaryColor))
-        ? String(body.primaryColor)
-        : preset.primaryColor;
-
-    const id = makeId("cli");
-    const nowIso = new Date().toISOString();
-    const pixKey = String(body.pixKey || "").trim();
-    const pixKeyType = body.pixKeyType ? String(body.pixKeyType) : detectPixKeyType(pixKey);
-    const city = String(body.city || "São Paulo").trim().slice(0, 80);
-    const state = String(body.state || "SP").trim().toUpperCase().slice(0, 2);
-
-    db.prepare(`
-      INSERT INTO clinics (
-        id, slug, name, specialty, tagline, hero_headline, hero_subheadline,
-        palette, primary_color, phone, whatsapp, email, address, city, state, maps_url,
-        google_rating, google_reviews_count, pix_key, pix_key_type, pix_merchant_name, pix_merchant_city,
-        deposit_policy, deposit_required, avg_ticket_cents, opening_hours_json, opening_hours_label,
-        hero_image, gallery_json, testimonials_json, faqs_json, tv_notice, is_demo, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', 0, 0, ?, ?, ?, ?, ?, 1, ?, ?, 'Segunda a sexta, 8h às 19h', '/clinica/medico-1.webp', '[]', '[]', '[]', ?, ?, ?, ?)
-    `).run(
-      id,
-      slug,
-      name,
-      specialty,
-      String(body.tagline || "Atendimento pontual com agendamento online e sinal no Pix.").slice(0, 240),
-      String(body.heroHeadline || `${name}: agende seu horário online sem fila de espera.`).slice(0, 240),
-      String(body.heroSubheadline || "Escolha o especialista, garanta a vaga com sinal abatido na consulta e chegue com a pré-triagem pronta.").slice(0, 420),
-      preset.key,
-      primaryColor,
-      String(body.phone || "").trim().slice(0, 40),
-      normalizePhoneDigits(body.whatsapp || body.phone || ""),
-      String(body.email || "").trim().slice(0, 120),
-      String(body.address || "").trim().slice(0, 240),
-      city,
-      state,
-      pixKey,
-      pixKeyType,
-      String(body.pixMerchantName || name).slice(0, 25),
-      String(body.pixMerchantCity || city).slice(0, 15),
-      String(body.depositPolicy || "Sinal abatido integralmente na consulta. Reagendamento gratuito com até 12h de antecedência."),
-      Math.max(0, Math.round(Number(body.avgTicketCents || 38000))),
-      JSON.stringify(DEFAULT_OPENING_HOURS),
-      "Bem-vindo! Acompanhe sua chamada no painel da recepção.",
-      body.isDemo ? 1 : 0,
-      nowIso,
-      nowIso,
-    );
-
     addClinicMember(db, req.user.id, id, "owner");
     audit(db, req, "clinic.create", { clinicId: id, status: 201 });
     const created = db.prepare("SELECT * FROM clinics WHERE id = ? LIMIT 1").get(id);

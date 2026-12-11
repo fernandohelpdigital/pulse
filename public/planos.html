@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planos e preços · HelpClinic</title>
+<meta name="description" content="Planos do HelpClinic a partir de R$ 197 por mês. Agenda, prontuário, WhatsApp, caixa e site da clínica. Teste grátis por 14 dias.">
+<meta property="og:title" content="Planos e preços do HelpClinic">
+<meta property="og:description" content="Gestão completa da clínica a partir de R$ 197 por mês. Teste grátis por 14 dias.">
+<link rel="icon" href="/favicon-64.png">
+<link rel="stylesheet" href="/vendas/vendas.css">
+</head>
+<body>
+<header class="topo">
+  <div class="wrap">
+    <a class="marca" href="/planos"><img src="/pulsinho.png" alt="">HelpClinic</a>
+    <nav aria-label="Principal">
+      <a class="so-desk" href="#planos">Planos</a>
+      <a class="so-desk" href="#perguntas">Dúvidas</a>
+      <a class="so-desk" href="/revenda">Seja revendedor</a>
+      <a href="/admin">Entrar</a>
+      <button class="btn btn-pri btn-peq" type="button" data-assinar="profissional">Testar grátis</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <span class="selo-topo">14 dias grátis em qualquer plano</span>
+      <h1>Toda a clínica em um só sistema, com preço fixo por mês</h1>
+      <p class="sub">Agenda, recepção com caixa, prontuário, WhatsApp e site com agendamento. Escolha o plano pelo número de profissionais.</p>
+      <div class="ctas">
+        <button class="btn btn-pri" type="button" data-assinar="profissional">Testar grátis por 14 dias</button>
+        <a class="btn btn-sec" href="/admin?demo">Ver demonstração</a>
+      </div>
+      <ul class="confianca">
+        <li>Nada é cobrado nos 14 primeiros dias</li>
+        <li>Cancele quando quiser</li>
+        <li>Pagamento seguro pela Stripe</li>
+        <li>Um produto HelpDigital</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="planos">
+    <div class="wrap">
+      <div class="alternar">
+        <div role="group" aria-label="Forma de pagamento">
+          <button type="button" data-intervalo="mes" aria-pressed="true">Mensal</button>
+          <button type="button" data-intervalo="ano" aria-pressed="false">Anual <span class="economia">40% off</span></button>
+        </div>
+      </div>
+
+      <div class="planos">
+        <article class="plano" data-plano="essencial">
+          <h3>Essencial</h3>
+          <p class="para">Para consultório com até 2 profissionais.</p>
+          <p class="preco"><span class="moeda">R$</span><span class="valor">197</span><span class="per">/mês</span></p>
+          <p class="preco-obs">Cobrado todo mês no cartão.</p>
+          <div class="acoes">
+            <button class="btn btn-sec btn-largo" type="button" data-assinar="essencial">Testar grátis por 14 dias</button>
+          </div>
+          <ul>
+            <li>Até 2 profissionais</li>
+            <li>Equipe de recepção sem limite</li>
+            <li>Todos os módulos do sistema</li>
+            <li>Site da clínica com agendamento</li>
+          </ul>
+        </article>
+
+        <article class="plano destaque" data-plano="profissional">
+          <span class="fita">Mais escolhido</span>
+          <h3>Profissional</h3>
+          <p class="para">Para clínica com equipe e várias agendas.</p>
+          <p class="preco"><span class="moeda">R$</span><span class="valor">397</span><span class="per">/mês</span></p>
+          <p class="preco-obs">Cobrado todo mês no cartão.</p>
+          <div class="acoes">
+            <button class="btn btn-pri btn-largo" type="button" data-assinar="profissional">Testar grátis por 14 dias</button>
+          </div>
+          <ul>
+            <li>Até 5 profissionais</li>
+            <li>Equipe de recepção sem limite</li>
+            <li>Todos os módulos do sistema</li>
+            <li>Site da clínica com agendamento</li>
+          </ul>
+        </article>
+
+        <article class="plano" data-plano="clinica">
+          <h3>Clínica+</h3>
+          <p class="para">Para clínica maior, com muitas especialidades.</p>
+          <p class="preco"><span class="moeda">R$</span><span class="valor">697</span><span class="per">/mês</span></p>
+          <p class="preco-obs">Cobrado todo mês no cartão.</p>
+          <div class="acoes">
+            <button class="btn btn-sec btn-largo" type="button" data-assinar="clinica">Testar grátis por 14 dias</button>
+          </div>
+          <ul>
+            <li>Até 10 profissionais</li>
+            <li>Equipe de recepção sem limite</li>
+            <li>Todos os módulos do sistema</li>
+            <li>Site da clínica com agendamento</li>
+          </ul>
+        </article>
+      </div>
+      <p class="extra" id="extra-texto">Precisa de mais profissionais? Cada um a mais custa R$ 49 por mês.</p>
+    </div>
+  </section>
+
+  <section class="bg-suave">
+    <div class="wrap">
+      <div class="titulo-sec">
+        <h2>Tudo isso vem em qualquer plano</h2>
+        <p>O plano muda só a quantidade de profissionais. Os módulos são os mesmos.</p>
+      </div>
+      <div class="grade">
+        <div class="item"><h3>Agenda</h3><p>Dia e semana, encaixes, bloqueios e confirmação pelo link do paciente.</p></div>
+        <div class="item"><h3>Site com agendamento</h3><p>Página pronta da clínica. O paciente marca sozinho e paga o sinal no Pix.</p></div>
+        <div class="item"><h3>Recepção e caixa</h3><p>Fila do dia, Pix com QR na hora, dinheiro com troco e caixa por forma de pagamento.</p></div>
+        <div class="item"><h3>Prontuário</h3><p>Evolução com CID-10, exames, anexos, impressão A4 e mapa do corpo em 3D.</p></div>
+        <div class="item"><h3>WhatsApp com IA</h3><p>Todas as conversas num lugar. A IA responde e passa assuntos de saúde para a equipe.</p></div>
+        <div class="item"><h3>CRM e retornos</h3><p>Funil, orçamentos parados, faltas e retornos vencidos com mensagem pronta.</p></div>
+        <div class="item"><h3>Financeiro</h3><p>Entradas, despesas, repasse por profissional e recibo.</p></div>
+        <div class="item"><h3>Fila na TV</h3><p>Chamada na TV da recepção com voz e prioridade por risco.</p></div>
+        <div class="item"><h3>BPA do SUS</h3><p>Arquivo do BPA Magnético gerado das evoluções, com auditoria antes do envio.</p></div>
+      </div>
+      <div class="ctas" style="margin-top:30px">
+        <button class="btn btn-pri" type="button" data-assinar="profissional">Testar grátis por 14 dias</button>
+        <a class="btn btn-sec" href="/admin?demo">Ver demonstração</a>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="titulo-sec">
+        <h2>Compare os planos</h2>
+        <p>Valores do plano mensal. No anual, todos têm 40% de desconto.</p>
+      </div>
+      <div class="tabela-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">Recurso</th><th scope="col">Essencial</th><th scope="col" class="col-destaque">Profissional</th><th scope="col">Clínica+</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Preço mensal</td><td>R$ 197</td><td>R$ 397</td><td>R$ 697</td></tr>
+            <tr><td>Preço anual (por mês)</td><td>R$ 118,20</td><td>R$ 238,20</td><td>R$ 418,20</td></tr>
+            <tr><td>Profissionais incluídos</td><td>2</td><td>5</td><td>10</td></tr>
+            <tr><td>Profissional adicional</td><td>R$ 49/mês</td><td>R$ 49/mês</td><td>R$ 49/mês</td></tr>
+            <tr><td>Recepção e enfermagem</td><td>Sem limite</td><td>Sem limite</td><td>Sem limite</td></tr>
+            <tr><td>Agenda e site com agendamento</td><td class="sim">✓</td><td class="sim">✓</td><td class="sim">✓</td></tr>
+            <tr><td>Recepção, caixa e Pix</td><td class="sim">✓</td><td class="sim">✓</td><td class="sim">✓</td></tr>
+            <tr><td>Prontuário e especialidades 3D</td><td class="sim">✓</td><td class="sim">✓</td><td class="sim">✓</td></tr>
+            <tr><td>WhatsApp com IA</td><td class="sim">✓</td><td class="sim">✓</td><td class="sim">✓</td></tr>
+            <tr><td>CRM, financeiro e relatórios</td><td class="sim">✓</td><td class="sim">✓</td><td class="sim">✓</td></tr>
+            <tr><td>BPA do SUS e Radar SUS</td><td class="sim">✓</td><td class="sim">✓</td><td class="sim">✓</td></tr>
+            <tr><td>Acesso por função da equipe</td><td class="sim">✓</td><td class="sim">✓</td><td class="sim">✓</td></tr>
+            <tr><td>Teste grátis</td><td>14 dias</td><td>14 dias</td><td>14 dias</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="bg-suave">
+    <div class="wrap">
+      <div class="titulo-sec">
+        <h2>Como funciona o teste grátis</h2>
+        <p>Você usa o sistema completo por 14 dias antes da primeira cobrança.</p>
+      </div>
+      <div class="passos">
+        <div class="passo"><h3>Crie a conta</h3><p>Informe seus dados e os da clínica. Leva cerca de dois minutos.</p></div>
+        <div class="passo"><h3>Cadastre o cartão</h3><p>O cadastro é feito na página segura da Stripe. Nada é cobrado agora.</p></div>
+        <div class="passo"><h3>Use por 14 dias</h3><p>Cancele antes do fim do teste e você não paga nada.</p></div>
+      </div>
+      <div class="ctas" style="margin-top:30px">
+        <button class="btn btn-pri" type="button" data-assinar="profissional">Começar meu teste grátis</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="perguntas">
+    <div class="wrap">
+      <div class="titulo-sec"><h2>Perguntas frequentes</h2></div>
+      <div class="faq">
+        <details><summary>Preciso de cartão para testar?</summary><p>Sim. O cartão fica guardado na Stripe e a primeira cobrança acontece só no 15º dia. Se cancelar antes, nada é cobrado.</p></details>
+        <details><summary>Como cancelo a assinatura?</summary><p>No painel, em Configurações, Assinatura, clique em Gerenciar assinatura. O cancelamento é feito na hora, sem multa.</p></details>
+        <details><summary>Como funciona o plano anual?</summary><p>Você paga 12 meses de uma vez com 40% de desconto. No Profissional, por exemplo, sai R$ 2.858,40 por ano, o mesmo que R$ 238,20 por mês.</p></details>
+        <details><summary>Posso trocar de plano depois?</summary><p>Pode. A troca é feita em Gerenciar assinatura, e a Stripe ajusta o valor proporcional.</p></details>
+        <details><summary>Quem conta como profissional?</summary><p>Quem atende pacientes e tem agenda própria, como médico, dentista ou fisioterapeuta. Recepção e enfermagem não contam.</p></details>
+        <details><summary>A IA do WhatsApp está inclusa?</summary><p>O módulo está incluso. Cada clínica conecta a própria conta de IA e paga o uso direto ao provedor, sem intermediário.</p></details>
+        <details><summary>Quais formas de pagamento aceitam?</summary><p>Cartão de crédito, processado pela Stripe. O HelpClinic não guarda os dados do seu cartão.</p></details>
+        <details><summary>Meus dados e os dos pacientes ficam seguros?</summary><p>Cada clínica tem os dados separados, com acesso por função e cópia de segurança diária. A recepção, por exemplo, nunca vê o prontuário.</p></details>
+        <details><summary>Tenho ajuda para começar?</summary><p>Sim. Um franqueado HelpDigital pode fazer a implantação e treinar sua equipe. Fale com a gente no WhatsApp.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="faixa">
+        <div>
+          <h2>Comece hoje e pague só daqui a 14 dias</h2>
+          <p>Ou veja antes a demonstração com dados de exemplo.</p>
+        </div>
+        <div class="ctas">
+          <button class="btn btn-pri" type="button" data-assinar="profissional">Testar grátis por 14 dias</button>
+          <a class="btn btn-sec" href="/admin?demo">Ver demonstração</a>
+        </div>
+      </div>
+      <p class="nota">É franqueado HelpDigital? <a href="/revenda">Veja como revender o HelpClinic</a> e ganhar comissão todo mês.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="rodape">
+  <div class="wrap">
+    <a class="selo-hd" href="https://helpdigitalti.com.br" target="_blank" rel="noopener">um produto <img src="/helpdigital-logo.png" alt="HelpDigital"></a>
+    <span><a href="/revenda">Seja revendedor</a> · <a href="/termos-de-uso.html">Termos de uso</a> · <a href="/privacidade.html">Privacidade</a> · <a data-zap href="https://wa.me/5562985139000">WhatsApp</a></span>
+  </div>
+</footer>
+
+<div class="fixo">
+  <a class="btn btn-sec" href="/admin?demo">Ver demo</a>
+  <button class="btn btn-pri" type="button" data-assinar="profissional">Testar grátis</button>
+</div>
+
+<dialog id="assinar" aria-labelledby="assinar-titulo">
+  <button class="fechar" type="button" data-fechar aria-label="Fechar">×</button>
+  <form class="form" id="form-assinar" novalidate>
+    <h2 id="assinar-titulo">Comece seu teste grátis</h2>
+    <p class="ajuda">14 dias grátis. Depois você cadastra o cartão na Stripe e só paga no 15º dia.</p>
+    <div class="linha2">
+      <div><label for="f-plano">Plano</label>
+        <select id="f-plano" name="plano">
+          <option value="essencial">Essencial (até 2)</option>
+          <option value="profissional" selected>Profissional (até 5)</option>
+          <option value="clinica">Clínica+ (até 10)</option>
+        </select></div>
+      <div><label for="f-intervalo">Pagamento</label>
+        <select id="f-intervalo" name="intervalo">
+          <option value="mes">Mensal</option>
+          <option value="ano">Anual (40% off)</option>
+        </select></div>
+    </div>
+    <label for="f-nome">Seu nome</label>
+    <input id="f-nome" name="nome" autocomplete="name" required minlength="2">
+    <label for="f-clinica">Nome da clínica</label>
+    <input id="f-clinica" name="clinica" autocomplete="organization" required minlength="2">
+    <div class="linha2">
+      <div><label for="f-email">E-mail</label>
+        <input id="f-email" name="email" type="email" autocomplete="email" required></div>
+      <div><label for="f-whatsapp">WhatsApp</label>
+        <input id="f-whatsapp" name="whatsapp" type="tel" autocomplete="tel" inputmode="tel" placeholder="(62) 90000-0000"></div>
+    </div>
+    <label for="f-senha">Crie uma senha</label>
+    <input id="f-senha" name="senha" type="password" autocomplete="new-password" required minlength="10" placeholder="Pelo menos 10 caracteres">
+    <label class="termos"><input type="checkbox" name="aceite" required> <span>Li e aceito os <a href="/termos-de-uso.html" target="_blank" rel="noopener">termos de uso</a> e o <a href="/privacidade.html" target="_blank" rel="noopener">aviso de privacidade</a>.</span></label>
+    <p class="resumo" id="f-resumo"></p>
+    <p class="erro" id="f-erro" role="alert"></p>
+    <div class="rodape-form">
+      <button class="btn btn-pri btn-largo" type="submit" id="f-enviar">Continuar para o pagamento seguro</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="/vendas/vendas.js"></script>
+</body>
+</html>
