@@ -30,12 +30,19 @@ import {
   FileCheck2,
   FileSignature,
   Sparkles,
+  BadgePercent,
 } from "lucide-react";
 import { api, type AuthUser, type ClinicBrief } from "../lib/api";
 import { SPACES, type Access } from "../lib/spaces";
 import { adminPathFor, navigate, type AdminSection } from "../lib/router";
 import { PulsoLogo } from "./PulsoLogo";
 import { HelpDigitalSelo } from "./HelpDigitalSelo";
+
+/** Conta da demonstração pública (dona demo ou equipe demo). */
+function isContaDemo(email: string | undefined): boolean {
+  const e = String(email || "").toLowerCase();
+  return e === "admin@pulso.clinic" || e.endsWith("@demo.pulso.clinic");
+}
 
 export interface AdminShellBadges {
   riskCount?: number;
@@ -249,6 +256,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
       ? ALL_NAV_ITEMS.filter((i) => spaceDef.sections.includes(i.id))
       : spaceDef.sections.map((id) => ALL_NAV_ITEMS.find((i) => i.id === id)).filter((i): i is NavDef => Boolean(i))
   ).map((i) => (quemAtende && i.id === "agenda" ? { ...i, label: space === "profissional" ? "Minha agenda" : "Agenda do dia" } : i));
+  const demo = isContaDemo(user.email);
   const [mini, setMini] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem(MINI_STORAGE_KEY) === "1";
@@ -393,6 +401,13 @@ export const AdminShell: React.FC<AdminShellProps> = ({
         sub: `/tv/${clinicSlug}`,
         run: () => navigate(`/tv/${clinicSlug}`),
       });
+    list.push({
+      id: "open-planos",
+      group: "Ação",
+      label: "Ver planos e preços do HelpVitae",
+      sub: "/planos",
+      run: () => window.open("/planos", "_blank", "noopener"),
+    });
     list.push({
       id: "toggle-theme",
       group: "Ação",
@@ -570,6 +585,22 @@ export const AdminShell: React.FC<AdminShellProps> = ({
             </div>
           )}
 
+          <a
+            href="/planos"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`px-planos-cta${demo ? " is-demo" : ""}`}
+            title="Ver planos e preços do HelpVitae"
+          >
+            <BadgePercent size={18} strokeWidth={2} aria-hidden="true" />
+            {!mini && (
+              <span className="px-planos-cta-txt">
+                <strong>{demo ? "Assinar o HelpVitae" : "Planos e preços"}</strong>
+                <span>{demo ? "Teste grátis por 14 dias" : "Veja e compartilhe os planos"}</span>
+              </span>
+            )}
+          </a>
+
           <nav className="fx-nav" aria-label="Módulos do painel">
             {groups.map((grp) => (
               <div key={grp} className="fx-nav-group">
@@ -678,6 +709,17 @@ export const AdminShell: React.FC<AdminShellProps> = ({
             <Search size={17} strokeWidth={1.9} />
           </button>
         </header>
+
+        {demo && (
+          <div className="px-demo-faixa" role="region" aria-label="Demonstração do HelpVitae">
+            <span className="px-demo-faixa-txt">
+              <strong>Você está na demonstração do HelpVitae.</strong> Os dados são de exemplo. Gostou do que viu? Comece agora com 14 dias grátis.
+            </span>
+            <a className="px-demo-faixa-btn" href="/planos" target="_blank" rel="noopener noreferrer">
+              Ver planos e preços
+            </a>
+          </div>
+        )}
 
         <main className="pulso-main fx-main">
           <div className="pulso-main-inner fx-main-inner">{children}</div>
