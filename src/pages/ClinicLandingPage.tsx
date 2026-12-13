@@ -1050,6 +1050,14 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
         </p>
       </footer>
 
+      {/* CTA DOS PLANOS, SO NO SITE DA CLINICA DE EXEMPLO */}
+      {!previewMode && clinic.isDemo && (
+        <a className="cl-planos-flutuante" href="/planos">
+          <span className="cl-planos-flutuante-txt">Quer um sistema assim na sua clínica?</span>
+          <strong>Ver planos do HelpVitae</strong>
+        </a>
+      )}
+
       {/* BARRA FIXA MOBILE */}
       {!previewMode && (
         <div className="cl-barra">

@@ -3860,8 +3860,91 @@ html.sem-transicao *::after {
 .ag-hour-slot:disabled .ag-slot-hint { display: none; }
 
 /* Termos e privacidade abaixo do login */
-.auth-planos { margin: 16px 0 0; font-size: 0.9rem; text-align: center; }
-.auth-planos a { color: var(--acao); font-weight: 600; }
+/* Login: chamada forte para a pagina de planos */
+.auth-planos-cta {
+  margin: 18px 0 0;
+  padding: 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--acao) 12%, transparent), color-mix(in srgb, var(--acao) 4%, transparent));
+  border: 1px solid color-mix(in srgb, var(--acao) 35%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+}
+.auth-planos-cta-txt { font-size: 0.92rem; color: var(--tinta-2, inherit); }
+.auth-planos-cta-txt strong { color: var(--tinta, inherit); }
+.auth-planos-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #16a34a;
+  color: #fff !important;
+  font-weight: 700;
+  font-size: 1rem;
+  text-decoration: none;
+  box-shadow: 0 6px 18px rgba(22, 163, 74, 0.28);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.auth-planos-cta-btn:hover { background: #15803d; transform: translateY(-1px); }
+.auth-planos-revenda { font-size: 0.85rem; color: var(--acao); font-weight: 600; }
+
+/* Painel: atalho fixo para os planos na barra lateral */
+.px-planos-cta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, #16a34a 14%, transparent);
+  border: 1px solid color-mix(in srgb, #16a34a 45%, transparent);
+  color: #16a34a;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+.px-planos-cta:hover { background: color-mix(in srgb, #16a34a 22%, transparent); }
+.px-planos-cta.is-demo { background: #16a34a; color: #fff; border-color: #16a34a; box-shadow: 0 6px 18px rgba(22, 163, 74, 0.3); }
+.px-planos-cta.is-demo:hover { background: #15803d; }
+.px-planos-cta-txt { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.px-planos-cta-txt strong { font-size: 0.9rem; }
+.px-planos-cta-txt span { font-size: 0.75rem; opacity: 0.85; }
+.pulso-shell.is-mini .px-planos-cta { justify-content: center; margin: 10px 6px 4px; padding: 10px 0; }
+
+/* Painel: faixa fixa no topo durante a demonstracao */
+.px-demo-faixa {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 18px;
+  background: linear-gradient(90deg, #0f3fd8, #1f56ff);
+  color: #fff;
+  font-size: 0.9rem;
+}
+.px-demo-faixa-txt { flex: 1 1 320px; }
+.px-demo-faixa-btn {
+  flex: 0 0 auto;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: #22c55e;
+  color: #06290f;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+.px-demo-faixa-btn:hover { background: #4ade80; }
+@media (max-width: 960px) {
+  .px-demo-faixa { padding: 10px 12px; font-size: 0.84rem; }
+  .px-demo-faixa-btn { width: 100%; text-align: center; }
+}
 .auth-legal { margin: 14px 0 0; font-size: 0.8rem; line-height: 1.45; opacity: 0.7; }
 .auth-legal a { color: inherit; text-decoration: underline; }
 

@@ -121,7 +121,8 @@ function formatClinicPublic(clinic) {
     faqs: safeJsonParse(clinic.faqs_json, []),
     tvNotice: clinic.tv_notice,
     pixConfigured: Boolean(clinic.pix_key && clinic.pix_key.trim()),
-    isDemo: Boolean(clinic.is_demo),
+    // A clinica de exemplo (cli_helena) e a vitrine da demonstracao publica: mostra a chamada dos planos.
+    isDemo: Boolean(clinic.is_demo) || (isDemoEnabled() && clinic.id === "cli_helena"),
   };
 }
 

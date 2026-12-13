@@ -390,11 +390,16 @@ export const AuthGate: React.FC<AuthGateProps> = ({
           )}
 
           {!needsSetup && (
-            <p className="auth-planos">
-              Ainda não tem conta? <a href="/planos">Teste grátis por 14 dias</a>
-              <span aria-hidden="true"> · </span>
-              <a href="/revenda">Seja revendedor</a>
-            </p>
+            <div className="auth-planos-cta">
+              <span className="auth-planos-cta-txt">
+                <strong>Ainda não tem conta?</strong> Escolha um plano e use grátis por 14 dias.
+              </span>
+              <a className="auth-planos-cta-btn" href="/planos">
+                Ver planos e preços
+                <ArrowRight size={16} strokeWidth={2.2} aria-hidden="true" />
+              </a>
+              <a className="auth-planos-revenda" href="/revenda">Quero revender o HelpVitae</a>
+            </div>
           )}
 
           <p className="auth-legal">

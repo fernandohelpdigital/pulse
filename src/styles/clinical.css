@@ -3901,3 +3901,27 @@
   padding: 0 16px 8px;
 }
 .cl-rodape-selo a { color: inherit; font-weight: 600; }
+
+/* Site da clinica de exemplo: chamada flutuante para os planos do HelpVitae */
+.cl-planos-flutuante {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: var(--z-topo);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: #16a34a;
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 0 10px 28px rgba(22, 163, 74, 0.35);
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+.cl-planos-flutuante strong { font-size: 1rem; }
+.cl-planos-flutuante:hover { background: #15803d; }
+@media (max-width: 1023px) {
+  .cl-planos-flutuante { left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); text-align: center; }
+}
