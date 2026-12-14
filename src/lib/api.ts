@@ -1,6 +1,6 @@
 import { readVerComo } from "./ver-como";
 /* ==========================================================================
-   HelpClinic — Cliente HTTP Tipado (Publico, Auth, Admin, Growth e DATASUS/SUS)
+   HelpVitae — Cliente HTTP Tipado (Publico, Auth, Admin, Growth e DATASUS/SUS)
    ========================================================================== */
 
 export class ApiError extends Error {
@@ -99,7 +99,11 @@ export function formatTimeBr(isoStr: string | null | undefined): string {
 
 /* ================= TIPOS DE DOMINIO ================= */
 
+export const DEMO_ROLES = ["gestao", "recepcao", "enfermagem", "medico", "clinico", "cardiologia", "dentista", "fisioterapia"] as const;
+export type DemoRole = typeof DEMO_ROLES[number];
+
 export interface AuthUser {
+  demoRole?: DemoRole | null;
   id: string;
   name: string;
   email: string;
@@ -1733,7 +1737,7 @@ export const api = {
         }),
     },
     /** as: entrar como alguém da equipe demo (recepcao, enfermagem, medico). Sem as: a dona. */
-    demoLogin: (as?: "recepcao" | "enfermagem" | "medico" | "clinico" | "cardiologia" | "dentista" | "fisioterapia") =>
+    demoLogin: (as?: DemoRole) =>
       request<AuthMeResponse>("/api/auth/demo-login", {
         method: "POST",
         body: as ? { as } : {},
@@ -1815,7 +1819,7 @@ export const api = {
       request<WaTeam>(`/api/admin/whatsapp/departments/${encodeURIComponent(id)}`, { method: "PUT", body }),
     deleteDepartment: (id: string) =>
       request<WaTeam>(`/api/admin/whatsapp/departments/${encodeURIComponent(id)}`, { method: "DELETE" }),
-    /** Radar de Recuperação: manda pela conversa do HelpClinic e anota o contato. 502 = ficou na conversa sem sair. */
+    /** Radar de Recuperação: manda pela conversa do HelpVitae e anota o contato. 502 = ficou na conversa sem sair. */
     recoverySend: (body: {
       patientId: string;
       queueType: string;
@@ -2039,7 +2043,7 @@ export const api = {
       status?: string;
       kind?: string;
       search?: string;
-    }) => request<AppointmentsListResponse>("/api/admin/appointments", { query }),
+    }, signal?: AbortSignal) => request<AppointmentsListResponse>("/api/admin/appointments", { query, signal }),
     getAppointment: (id: string) =>
       request<{ appointment: AppointmentItem }>(
         `/api/admin/appointments/${encodeURIComponent(id)}`,

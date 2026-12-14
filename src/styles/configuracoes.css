@@ -235,7 +235,7 @@
 }
 .ac-ver-opts .ac-prof { width: auto; max-width: 280px; height: 34px; }
 
-/* Assinatura do HelpClinic */
+/* Assinatura do HelpVitae */
 .assin { display: flex; flex-direction: column; gap: 14px; }
 .assin-aviso { padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--acao) 10%, transparent); font-size: 13px; margin: 0; }
 .assin-atual { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border: 1px solid var(--linha-forte); border-radius: 12px; }

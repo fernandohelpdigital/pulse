@@ -1,20 +1,29 @@
 import React, { useEffect, useState } from "react";
 import {
   ArrowRight,
-  Check,
+  PlayCircle,
   Eye,
   EyeOff,
   ExternalLink,
   Moon,
-  ShieldCheck,
   Sun,
 } from "lucide-react";
-import { api, ApiError, type AuthMeResponse } from "../lib/api";
+import { api, ApiError, DEMO_ROLES, type DemoRole, type AuthMeResponse } from "../lib/api";
 import { navigate } from "../lib/router";
 import { PulsoLogo } from "./PulsoLogo";
 import { HelpDigitalSelo } from "./HelpDigitalSelo";
 
 const MIN_PASSWORD_LENGTH = 10;
+
+// Consumir o atalho evita repetir o login em StrictMode ou ao sair de uma sessão já ativa.
+export function consumeDemoShortcut(): DemoRole | null {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has("demo")) return null;
+  const role = url.searchParams.get("demo");
+  url.searchParams.delete("demo");
+  window.history.replaceState(window.history.state, "", url);
+  return DEMO_ROLES.find((item) => item === role) ?? "gestao";
+}
 
 interface AuthGateProps {
   needsSetup: boolean;
@@ -33,8 +42,8 @@ function passwordStrengthLabel(pwd: string): { text: string; tone: "err" | "warn
   if (/[A-Za-zÀ-ÿ]/.test(pwd) && /\d/.test(pwd)) score += 1;
   if (/[^A-Za-zÀ-ÿ0-9]/.test(pwd)) score += 1;
   if (pwd.length < MIN_PASSWORD_LENGTH) return { text: `Use pelo menos ${MIN_PASSWORD_LENGTH} caracteres`, tone: "err" };
-  if (score <= 1) return { text: "Senha fraca — misture letras, numeros e simbolos", tone: "err" };
-  if (score === 2) return { text: "Forca moderada", tone: "warn" };
+  if (score <= 1) return { text: "Senha fraca — misture letras, números e símbolos", tone: "err" };
+  if (score === 2) return { text: "Força moderada", tone: "warn" };
   return { text: "Senha forte", tone: "ok" };
 }
 
@@ -55,8 +64,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   const [totpCode, setTotpCode] = useState("");
   const [showPwd, setShowPwd] = useState(false);
   const [busy, setBusy] = useState(false);
-  type DemoRole = "recepcao" | "enfermagem" | "medico" | "clinico" | "cardiologia" | "dentista" | "fisioterapia";
-  const [demoBusy, setDemoBusy] = useState<false | "gestao" | DemoRole>(false);
+  const [demoBusy, setDemoBusy] = useState<false | DemoRole>(false);
   const [error, setError] = useState("");
 
   const strength = passwordStrengthLabel(password);
@@ -65,13 +73,14 @@ export const AuthGate: React.FC<AuthGateProps> = ({
     e.preventDefault();
     setError("");
 
+    if (busy || demoBusy) return;
     if (needsSetup) {
       if (name.trim().length < 2) {
         setError("Informe seu nome completo para criar a conta administradora.");
         return;
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-        setError("Informe um e-mail valido.");
+        setError("Informe um e-mail válido.");
         return;
       }
       if (password.length < MIN_PASSWORD_LENGTH) {
@@ -83,7 +92,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
         return;
       }
       if (password !== confirmPassword) {
-        setError("As senhas digitadas nao coincidem.");
+        setError("As senhas digitadas não coincidem.");
         return;
       }
     } else {
@@ -115,7 +124,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
         }
         setError(err.message);
       } else {
-        setError("Nao foi possivel concluir o acesso. Tente novamente.");
+        setError("Não foi possível concluir o acesso. Tente novamente.");
       }
     } finally {
       setBusy(false);
@@ -132,7 +141,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
-        setError("Nao foi possivel abrir o ambiente demonstrativo.");
+        setError("Não foi possível abrir o ambiente demonstrativo.");
       }
     } finally {
       setDemoBusy(false);
@@ -142,73 +151,36 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   // Botão de demo aparece só com o modo demo ligado (PULSO_DEMO=1). Link direto: /admin?demo ou ?demo=medico.
   useEffect(() => {
     if (!demoAvailable || needsSetup) return;
-    const q = new URLSearchParams(window.location.search);
-    if (!q.has("demo")) return;
-    const as = q.get("demo");
-    const valid: DemoRole[] = ["recepcao", "enfermagem", "medico", "clinico", "cardiologia", "dentista", "fisioterapia"];
-    void handleDemoLogin(as && valid.includes(as as DemoRole) ? (as as DemoRole) : undefined);
+    const role = consumeDemoShortcut();
+    if (role) void handleDemoLogin(role);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
     <div className="auth-stage">
       <div className="auth-shell">
-        <aside className="auth-rail" aria-label="Resumo do HelpClinic">
-          <div className="auth-rail-top">
-            <div className="auth-rail-brand">
-              <span className="auth-rail-mark">
-                <PulsoLogo size={22} />
-              </span>
-              <span>HelpClinic</span>
-            </div>
-            <HelpDigitalSelo variante="branca" className="auth-rail-selo" />
-
-            <h1 className="auth-rail-title">
-              Cadeira cheia no particular. Zero glosa no SUS.
-            </h1>
-
+        <aside className="auth-rail" aria-label="Resumo do HelpVitae">
+          <div className="auth-rail-brand">
+            <span className="auth-rail-mark"><PulsoLogo size={22} /></span>
+            HelpVitae
+          </div>
+          <div className="auth-rail-copy">
+            <h2 className="auth-rail-title">Da agenda ao prontuário.</h2>
             <p className="auth-rail-desc">
-              Agenda blindada com sinal no Pix, CRM de orçamentos parados, prontuário CID-10/SIGTAP
-              e inteligência mensal DATASUS para credenciamento em Prefeituras.
+              Acompanhe os horários, confira os sinais no Pix e registre cada atendimento no mesmo lugar.
             </p>
-
-            <ul className="auth-rail-list">
-              <li>
-                <Check size={16} strokeWidth={2.2} style={{ flex: "none", marginTop: 2 }} />
-                <span>Sinal no Pix padrão BACEN gerado na hora do agendamento no site.</span>
-              </li>
-              <li>
-                <Check size={16} strokeWidth={2.2} style={{ flex: "none", marginTop: 2 }} />
-                <span>Radar de Recuperação com fila de no-show, orçamentos parados e retornos.</span>
-              </li>
-              <li>
-                <Check size={16} strokeWidth={2.2} style={{ flex: "none", marginTop: 2 }} />
-                <span>Base oficial DATASUS/SIGTAP com diff mensal, anti-glosa e dossiê A4.</span>
-              </li>
-            </ul>
           </div>
-
-          <div className="auth-rail-foot">
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <ShieldCheck size={14} strokeWidth={2} />
-              Sessão HttpOnly · senha scrypt · proteção anti-força-bruta
-            </span>
-          </div>
+          <HelpDigitalSelo variante="branca" className="auth-rail-selo" />
         </aside>
 
         <main className="auth-form-pane">
           <div className="auth-form-top">
             <div>
-              <p className="page-eyebrow">
-                {needsSetup ? "Instalação inicial" : "Painel administrativo"}
-              </p>
-              <h2 className="auth-form-title">
-                {needsSetup ? "Criar conta administradora." : "Entrar na operação."}
-              </h2>
+              <h1 className="auth-form-title">
+                {needsSetup ? "Criar conta administradora" : "Entrar no HelpVitae"}
+              </h1>
               <p className="auth-form-sub">
-                {needsSetup
-                  ? "Defina o responsável da instalação. Leva menos de 30 segundos."
-                  : "Acesse o Raio-X, a Agenda Blindada, o CRM e o Radar SUS."}
+                {needsSetup ? "Defina o responsável pela instalação." : "Use o acesso fornecido pela sua clínica."}
               </p>
             </div>
 
@@ -229,7 +201,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
             </div>
           )}
 
-          <form className="auth-form" onSubmit={handleSubmit} noValidate>
+          <form className="auth-form" onSubmit={handleSubmit} aria-busy={busy}>
             {needsSetup && setupTokenRequired && (
               <div className="field">
                 <label className="field-label" htmlFor="auth-setup-token">
@@ -237,6 +209,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                 </label>
                 <input
                   id="auth-setup-token"
+                  name="setup-token"
                   className="input"
                   type="text"
                   autoComplete="off"
@@ -260,6 +233,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                 </label>
                 <input
                   id="auth-name"
+                  name="name"
                   className="input"
                   type="text"
                   autoComplete="name"
@@ -277,6 +251,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
               </label>
               <input
                 id="auth-email"
+                name="email"
                 className="input"
                 type={needsSetup ? "email" : "text"}
                 autoComplete={needsSetup ? "email" : "username"}
@@ -296,6 +271,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
               <div className="auth-pwd-wrap">
                 <input
                   id="auth-password"
+                  name="password"
                   className="input"
                   type={showPwd ? "text" : "password"}
                   autoComplete={needsSetup ? "new-password" : "current-password"}
@@ -325,6 +301,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                 </label>
                 <input
                   id="auth-totp"
+                  name="totp"
                   className="input"
                   type="text"
                   inputMode="numeric"
@@ -349,6 +326,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                 </label>
                 <input
                   id="auth-password-confirm"
+                  name="password-confirm"
                   className="input"
                   type={showPwd ? "text" : "password"}
                   autoComplete="new-password"
@@ -371,8 +349,8 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                     ? "Criando conta..."
                     : "Entrando..."
                   : needsSetup
-                    ? "Criar conta e abrir o HelpClinic"
-                    : "Entrar com e-mail e senha"}
+                    ? "Criar conta e abrir o HelpVitae"
+                    : "Entrar"}
               </span>
               <ArrowRight size={18} strokeWidth={2} />
             </button>
@@ -385,17 +363,28 @@ export const AuthGate: React.FC<AuthGateProps> = ({
               onClick={() => void handleDemoLogin()}
               disabled={busy || Boolean(demoBusy)}
             >
-              {demoBusy ? "Abrindo a demonstração…" : "Ver demonstração com dados de exemplo"}
+              <PlayCircle size={18} aria-hidden="true" />
+              {demoBusy ? "Abrindo a demonstração…" : "Explorar com dados de exemplo"}
             </button>
           )}
 
+          {!needsSetup && (
+            <div className="auth-planos-cta">
+              <strong>14 dias grátis</strong>
+              <a className="auth-planos-cta-btn" href="/planos">
+                Ver planos e preços <ArrowRight size={16} aria-hidden="true" />
+              </a>
+            </div>
+          )}
+
           <p className="auth-legal">
-            Ao usar o HelpClinic você concorda com os{" "}
+            Ao usar o HelpVitae, você concorda com os{" "}
             <a href="/termos-de-uso.html" target="_blank" rel="noopener noreferrer">termos de uso</a> e o{" "}
             <a href="/privacidade.html" target="_blank" rel="noopener noreferrer">aviso de privacidade</a>.
           </p>
 
           <div className="auth-links-row">
+            {!needsSetup && <a className="auth-text-link" href="/revenda">Seja um revendedor</a>}
             <a
               className="auth-text-link"
               href="/"
@@ -405,7 +394,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
               }}
             >
               <ExternalLink size={15} strokeWidth={1.9} />
-              <span>Ver Landing Page pública</span>
+              <span>Site da clínica</span>
             </a>
           </div>
         </main>

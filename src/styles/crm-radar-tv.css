@@ -1,5 +1,5 @@
 /* ==========================================================================
-   HelpClinic — Estilos dos Milestones M12 (TV), M13 (CRM + Ficha 360) e M14 (Radar)
+   HelpVitae — Estilos dos Milestones M12 (TV), M13 (CRM + Ficha 360) e M14 (Radar)
    100% baseado nos tokens oficiais de src/styles/tokens.css.
    Zero cores hex/rgb hardcoded. Zero transition: all. Zero backdrop-filter.
    ========================================================================== */
@@ -919,7 +919,18 @@
   letter-spacing: 0.05em;
 }
 
+.drawer-360:not(.is-page) .drawer-head {
+  flex-shrink: 0;
+  padding: 0;
+  max-height: 38dvh;
+  overflow-y: auto;
+  align-items: flex-start;
+}
+.drawer-360 .p360-head-stack { flex: 1; min-width: 0; border-bottom: none; }
+.drawer-360 .p360-contact-line, .drawer-360 .p360-name { overflow-wrap: anywhere; }
+.drawer-360:not(.is-page) .p360-atend { max-height: 42dvh; overflow-y: auto; flex-shrink: 0; }
 .p360-tabs {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: var(--sp-1);
@@ -1740,7 +1751,7 @@
 }
 .p360-svc-chip:hover { border-color: var(--acao); color: var(--acao); }
 
-/* Avisos do Radar (envio pelo WhatsApp do HelpClinic) */
+/* Avisos do Radar (envio pelo WhatsApp do HelpVitae) */
 .radar-notice {
   display: flex;
   align-items: center;
@@ -1803,3 +1814,29 @@
 .tv-liberar span { font-size: 14px; opacity: 0.85; }
 @keyframes tv-liberar-pulso { 50% { transform: translateX(50%) scale(1.03); } }
 @media (prefers-reduced-motion: reduce) { .tv-liberar { animation: none; } }
+
+@media (max-width: 600px) {
+  .drawer-360 .drawer-body { padding: var(--sp-4); }
+  .drawer-360 .p360-head-stack { gap: 8px; padding-block: 12px; }
+  .drawer-360 .p360-name { font-size: 20px; }
+}
+.p360-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; }
+.p360-shortcuts button { min-height: 40px; }
+.p360-draft {
+  background: var(--rebaixo);
+  color: var(--tinta-1);
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.p360-note-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.p360-note-fields .p360-section-head { flex-wrap: wrap; }
+.p360-section[tabindex], .p360-section-title[tabindex] { scroll-margin-top: 12px; }

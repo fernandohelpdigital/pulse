@@ -30,6 +30,7 @@ import {
   FileCheck2,
   FileSignature,
   Sparkles,
+  BadgePercent,
 } from "lucide-react";
 import { api, type AuthUser, type ClinicBrief } from "../lib/api";
 import { SPACES, type Access } from "../lib/spaces";
@@ -43,6 +44,7 @@ export interface AdminShellBadges {
 }
 
 interface AdminShellProps {
+  demo: boolean;
   section: AdminSection;
   user: AuthUser;
   clinic: ClinicBrief | null;
@@ -226,6 +228,7 @@ function getInitials(name: string): string {
 
 export const AdminShell: React.FC<AdminShellProps> = ({
   section,
+  demo,
   user,
   clinic,
   clinics,
@@ -394,6 +397,13 @@ export const AdminShell: React.FC<AdminShellProps> = ({
         run: () => navigate(`/tv/${clinicSlug}`),
       });
     list.push({
+      id: "open-planos",
+      group: "Ação",
+      label: "Ver planos e preços do HelpVitae",
+      sub: "/planos",
+      run: () => window.open("/planos", "_blank", "noopener"),
+    });
+    list.push({
       id: "toggle-theme",
       group: "Ação",
       label: theme === "dark" ? "Mudar para tema claro" : "Mudar para tema escuro",
@@ -466,12 +476,12 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 navigate(adminPathFor("dashboard"));
                 setMobileOpen(false);
               }}
-              title="HelpClinic — Raio-X do Dia"
+              title="HelpVitae — Raio-X do Dia"
             >
               <span className="fx-brand-mark" aria-hidden="true">
                 <PulsoLogo size={18} />
               </span>
-              {!mini && <span className="fx-brand-name">HelpClinic</span>}
+              {!mini && <span className="fx-brand-name">HelpVitae</span>}
             </button>
             <button
               type="button"
@@ -569,6 +579,22 @@ export const AdminShell: React.FC<AdminShellProps> = ({
               </span>
             </div>
           )}
+
+          <a
+            href="/planos"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`px-planos-cta${demo ? " is-demo" : ""}`}
+            title="Ver planos e preços do HelpVitae"
+          >
+            <BadgePercent size={18} strokeWidth={2} aria-hidden="true" />
+            {!mini && (
+              <span className="px-planos-cta-txt">
+                <strong>{demo ? "Assinar o HelpVitae" : "Planos e preços"}</strong>
+                <span>{demo ? "Teste grátis por 14 dias" : "Veja e compartilhe os planos"}</span>
+              </span>
+            )}
+          </a>
 
           <nav className="fx-nav" aria-label="Módulos do painel">
             {groups.map((grp) => (
@@ -678,6 +704,19 @@ export const AdminShell: React.FC<AdminShellProps> = ({
             <Search size={17} strokeWidth={1.9} />
           </button>
         </header>
+
+        {demo && (
+          <div className="px-demo-faixa" role="region" aria-label="Demonstração do HelpVitae">
+            <span className="px-demo-faixa-txt">
+              <strong>Demo HelpVitae</strong>
+              <span>Use apenas dados fictícios.</span>
+            </span>
+            <a className="px-demo-faixa-btn" href="/planos" target="_blank" rel="noopener noreferrer">
+              <span>Ver planos e preços</span><span className="px-demo-short">Planos</span>
+              <ExternalLink size={15} aria-hidden="true" />
+            </a>
+          </div>
+        )}
 
         <main className="pulso-main fx-main">
           <div className="pulso-main-inner fx-main-inner">{children}</div>

@@ -601,7 +601,7 @@ export function createWhatsAppAdminRouter(db, wa, ai, team) {
     res.json({ ok: true, patientId });
   });
 
-  // Radar de Recuperação: manda a mensagem pela conversa do HelpClinic (fica registrada) e anota o contato.
+  // Radar de Recuperação: manda a mensagem pela conversa do HelpVitae (fica registrada) e anota o contato.
   router.post("/recovery-send", async (req, res) => {
     if (!seesAll(req) || req.verComo) {
       return res.status(403).json({ error: "Só a gestão usa o Radar de Recuperação.", code: "FORBIDDEN" });
@@ -640,7 +640,7 @@ export function createWhatsAppAdminRouter(db, wa, ai, team) {
             status: "contacted",
             channel: "whatsapp",
             scriptUsed: body.scriptTitle,
-            notes: "Enviado pela conversa do HelpClinic",
+            notes: "Enviado pela conversa do HelpVitae",
           })
         : null;
       audit(db, req, "recovery.sent", { meta: { patientId: patient.id, queueType: body.queueType, sent } });

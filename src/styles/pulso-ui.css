@@ -1,6 +1,6 @@
 /* ============================================================================
    PULSO UI — camada final do painel (carregada por ultimo).
-   Direcao: canvas frio claro, cartoes brancos de canto grande, azul HelpClinic como
+   Direcao: canvas frio claro, cartoes brancos de canto grande, azul HelpVitae como
    unica cor de acao, coral do "pulso" so na marca e no que e vivo/urgente.
    Tipografia Manrope com numeros tabulares. So tokens de tokens.css.
    ============================================================================ */
@@ -1475,7 +1475,6 @@ button.kpi-card:hover {
 /* ---------------------------------------------------------------- Celular: numeros dois por linha */
 
 @media (max-width: 720px) {
-  .bento-kpi-row,
   .kpi-strip-5,
   .kpi-strip-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;

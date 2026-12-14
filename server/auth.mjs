@@ -134,6 +134,7 @@ function sanitizeUser(user) {
     name: user.name,
     email: user.email,
     role: user.role,
+    demoRole: demoRoleFor(user),
     defaultClinicId: user.default_clinic_id || null,
     isPlatformAdmin: Boolean(user.is_platform_admin),
     avatarUrl: user.avatar_url || "",
@@ -612,7 +613,7 @@ export function createRequireApiKey(db, requiredScope = "read") {
  */
 /**
  * Equipe de demonstração: uma pessoa de cada acesso na clínica demo, para ver o
- * HelpClinic como a recepção, a enfermagem e o médico veem. Não têm senha conhecida
+ * HelpVitae como a recepção, a enfermagem e o médico veem. Não têm senha conhecida
  * (senha aleatória): só entram pelo botão da demo, e só com o modo demo ligado.
  */
 export const DEMO_TEAM = {
@@ -625,6 +626,13 @@ export const DEMO_TEAM = {
   fisioterapia: { id: "usr_demo_fisioterapia", email: "fisioterapia@demo.pulso.clinic", name: "Dr. Lucas Andrade", accesses: "profissional", professionalId: "prof_lucas", profSeed: { role: "Fisioterapeuta", cbo: "2236-05", specialtyKey: "fisioterapia", registry: "CREFITO-3 142890-F", room: "Sala Fisio 04" } },
 };
 const DEMO_CLINIC_ID = "cli_helena";
+
+// A tela de pausa só pode reiniciar um perfil público conhecido pelo servidor.
+function demoRoleFor(user) {
+  if (!isDemoEnabled() || user.is_platform_admin) return null;
+  if (user.email?.toLowerCase() === DEMO_EMAIL) return "gestao";
+  return Object.keys(DEMO_TEAM).find((key) => DEMO_TEAM[key].id === user.id && DEMO_TEAM[key].email === user.email) ?? null;
+}
 
 function ensureDemoMember(db, key) {
   const p = DEMO_TEAM[key];
@@ -663,7 +671,7 @@ function ensureDemoMember(db, key) {
 }
 
 /**
- * HelpClinic: instalacao que ja tinha clinicas antes de ligar o modo demo nao passa pelo seed,
+ * HelpVitae: instalacao que ja tinha clinicas antes de ligar o modo demo nao passa pelo seed,
  * entao a dona demo nao existe. Cria so ela, dona apenas da clinica de exemplo, com senha
  * aleatoria que ninguem ve (entra-se pelo botao/link da demo).
  */
@@ -720,7 +728,7 @@ export function createDemoGuard(db) {
     // Admin da plataforma (dona da instalacao) nunca e travado aqui.
     if (session.user.isPlatformAdmin || session.user.is_platform_admin) return next();
     return res.status(403).json({
-      error: "Na demonstração esta ação fica desligada. Assine o HelpClinic para usar de verdade.",
+      error: "Na demonstração esta ação fica desligada. Assine o HelpVitae para usar de verdade.",
       code: "DEMO_READONLY",
     });
   };
@@ -734,7 +742,7 @@ export function hardenInstallation(db, { log = console } = {}) {
     const nova = demoPassword();
     db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hashPassword(nova), antiga.id);
     db.prepare("DELETE FROM sessions WHERE user_id = ?").run(antiga.id);
-    log.log?.(`[pulso] A conta demo usava a senha publica antiga e ganhou uma nova: ${DEMO_EMAIL} / ${nova}`);
+    log.log?.("[HelpVitae] Senha antiga da demonstração substituída.");
   }
   if (!isDemoEnabled()) {
     // Equipe da demo fora do ar quando a demo está desligada.
@@ -819,6 +827,7 @@ export function createAuthRouter(db, { rateLimiter = createRateLimiter() } = {})
       authenticated: true,
       user,
       clinics,
+      ...getAuthMeta(),
       activeClinicId: pickDefaultClinicId(db, user, clinics),
     };
   }
@@ -1013,7 +1022,7 @@ export function createAuthRouter(db, { rateLimiter = createRateLimiter() } = {})
       .get(DEMO_EMAIL);
     // Entrar como alguém da equipe demo (recepção, enfermagem, médico). Só se a dona demo existe.
     const as = String(req.body?.as || "").trim();
-    if (as && as !== "gestao" && !DEMO_TEAM[as]) {
+    if (as && as !== "gestao" && !Object.hasOwn(DEMO_TEAM, as)) {
       return res.status(400).json({ error: "Escolha recepção, enfermagem ou médico.", code: "INVALID_DEMO_ROLE" });
     }
     const demoUser = owner && DEMO_TEAM[as] ? ensureDemoMember(db, as) : owner;
@@ -1131,8 +1140,8 @@ export function createAuthRouter(db, { rateLimiter = createRateLimiter() } = {})
     audit(db, req, "auth.totp_setup_started", { userId: row.id, status: 200 });
     return res.json({
       secret,
-      otpauthUrl: buildOtpAuthUri({ secret, accountName: row.email, issuer: "HelpClinic" }),
-      issuer: "HelpClinic",
+      otpauthUrl: buildOtpAuthUri({ secret, accountName: row.email, issuer: "HelpVitae" }),
+      issuer: "HelpVitae",
       accountName: row.email,
     });
   });

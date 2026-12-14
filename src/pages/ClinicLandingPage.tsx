@@ -1043,10 +1043,20 @@ export const ClinicLandingPage: React.FC<ClinicLandingPageProps> = ({
           )}
         </div>
         <p className="cl-rodape-selo">
-          Site feito com HelpClinic, um produto{" "}
+          Site feito com HelpVitae, um produto{" "}
           <a href="https://helpdigitalti.com.br" target="_blank" rel="noopener noreferrer">HelpDigital</a>
+          {" · "}
+          <a href="/planos">Quero um site assim para minha clínica</a>
         </p>
       </footer>
+
+      {/* CTA DOS PLANOS, SO NO SITE DA CLINICA DE EXEMPLO */}
+      {!previewMode && clinic.isDemo && (
+        <a className="cl-planos-flutuante" href="/planos">
+          <span className="cl-planos-flutuante-txt">Quer um sistema assim na sua clínica?</span>
+          <strong>Ver planos do HelpVitae</strong>
+        </a>
+      )}
 
       {/* BARRA FIXA MOBILE */}
       {!previewMode && (

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Cria (ou confere) no Stripe os produtos e preços do HelpClinic e o webhook.
+ * Cria (ou confere) no Stripe os produtos e preços do HelpVitae e o webhook.
  * Pode rodar quantas vezes quiser: acha tudo pela lookup_key e pela URL.
  *
  *   STRIPE_SECRET_KEY=... node scripts/stripe-setup.mjs \
@@ -10,7 +10,7 @@
  * Nunca imprime chave nem segredo. O segredo do webhook (whsec_...) só existe na criação
  * do endpoint e vai direto para o arquivo de --secret-out (permissão 600).
  */
-import { writeFileSync } from "node:fs";
+import { closeSync, openSync, writeFileSync } from "node:fs";
 import { EXTRA_PROFISSIONAL_MENSAL, PLANOS, STRIPE_API_VERSION, lookupKey, stripeApi, stripeModo, valorAnual } from "../server/billing.mjs";
 
 function arg(name) {
@@ -29,8 +29,8 @@ if (!process.env.STRIPE_SECRET_KEY) {
 console.log(`Modo da chave: ${stripeModo()}${dryRun ? " (simulação, nada é criado)" : ""}`);
 
 const itens = [
-  ...PLANOS.map((p) => ({ id: p.id, nome: `HelpClinic ${p.nome}`, desc: `Até ${p.profissionais} profissionais`, mensal: p.mensal })),
-  { id: "extra_prof", nome: "HelpClinic profissional adicional", desc: "Cada profissional além do limite do plano", mensal: EXTRA_PROFISSIONAL_MENSAL },
+  ...PLANOS.map((p) => ({ id: p.id, nome: `HelpVitae ${p.nome}`, desc: `Até ${p.profissionais} profissionais`, mensal: p.mensal })),
+  { id: "extra_prof", nome: "HelpVitae profissional adicional", desc: "Cada profissional além do limite do plano", mensal: EXTRA_PROFISSIONAL_MENSAL },
 ];
 
 const produtoDoItem = new Map();
@@ -96,7 +96,7 @@ for (const item of itens) {
       if (lista.length) produtos.push({ product: lista[0].product, prices: lista.map((x) => x.id) });
     }
     const c = await stripeApi("POST", "/billing_portal/configurations", {
-      business_profile: { headline: "HelpClinic, um produto HelpDigital" },
+      business_profile: { headline: "HelpVitae, um produto HelpDigital" },
       default_return_url: webhookUrl ? webhookUrl.replace(/\/api\/public\/stripe\/webhook$/, "/admin/configuracoes") : undefined,
       features: {
         customer_update: { enabled: "true", allowed_updates: ["email", "address", "tax_id"] },
@@ -131,20 +131,25 @@ if (webhookUrl) {
       console.error("Informe --secret-out para guardar o segredo do webhook.");
       process.exit(1);
     }
-    // Confere antes se dá para gravar o segredo: ele só aparece na criação do endpoint.
+    // Reserve um arquivo novo antes do POST. Nunca trunque um segredo existente.
+    let fd;
     try {
-      writeFileSync(secretOut, "", { mode: 0o600 });
+      fd = openSync(secretOut, "wx", 0o600);
     } catch (err) {
-      console.error(`Não consigo gravar em ${secretOut} (${err.code}). Nada foi criado no Stripe.`);
+      console.error(`Não foi possível criar ${secretOut} (${err.code}). Use um novo arquivo. Webhook não criado.`);
       process.exit(1);
     }
-    const w = await stripeApi("POST", "/webhook_endpoints", {
-      url: webhookUrl,
-      enabled_events: eventos,
-      api_version: STRIPE_API_VERSION,
-      description: "HelpClinic: assinaturas",
-    });
-    writeFileSync(secretOut, `${w.secret}\n`, { mode: 0o600 });
-    console.log(`criado  webhook ${w.id}. Segredo gravado em ${secretOut} (não foi impresso).`);
+    try {
+      const w = await stripeApi("POST", "/webhook_endpoints", {
+        url: webhookUrl,
+        enabled_events: eventos,
+        api_version: STRIPE_API_VERSION,
+        description: "HelpVitae: assinaturas",
+      });
+      writeFileSync(fd, `${w.secret}\n`);
+      console.log(`criado  webhook ${w.id}. Segredo gravado em ${secretOut} (não foi impresso).`);
+    } finally {
+      closeSync(fd);
+    }
   }
 }

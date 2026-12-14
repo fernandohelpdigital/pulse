@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import cors from "cors";
 import express from "express";
-import { createBillingAdminRouter, createStripeWebhookRouter } from "./billing.mjs";
+import { createBillingAdminRouter, createSignupRouter, createStripeWebhookRouter } from "./billing.mjs";
 import { createActiveClinicMiddleware, createAuthRouter, createDemoGuard, createRateLimiter, createRequireAuth, ensureDemoOwner, hardenInstallation } from "./auth.mjs";
 import { createClinicalRedactor, createFilaRouter } from "./fila.mjs";
 import { backfillClinicMembers, getDb, openDatabase } from "./db.mjs";
@@ -107,13 +107,14 @@ export function createApp({
 
   // Healthcheck
   app.get("/api/health", (_req, res) => {
-    res.json({ ok: true, service: "helpclinic", time: new Date().toISOString() });
+    res.json({ ok: true, service: "helpvitae", time: new Date().toISOString() });
   });
 
   // Rotas de autenticacao e rotas publicas
   app.use("/api/auth", createAuthRouter(db, { rateLimiter }));
   app.use("/api/public/whatsapp", createWhatsAppWebhookRouter(db, wa));
   app.use("/api/public/stripe", createStripeWebhookRouter(db, { log: silent ? {} : console }));
+  app.use("/api/public/assinar", createSignupRouter(db));
   app.use("/api/public", createPublicRouter(db));
   app.use("/api/admin", createClinicalRedactor());
   app.use(
@@ -167,10 +168,19 @@ export function createApp({
         index: false,
       }),
     );
+    // Páginas públicas de vendas (HTML estático em public/): planos para clínicas e revenda para franqueados.
+    for (const pagina of ["planos", "revenda"]) {
+      const arquivo = path.join(DIST_DIR, `${pagina}.html`);
+      app.get([`/${pagina}`, `/${pagina}/`], (_req, res, next) => {
+        if (!fs.existsSync(arquivo)) return next();
+        res.set("Cache-Control", "no-cache");
+        return res.sendFile(arquivo);
+      });
+    }
     const indexHtml = path.join(DIST_DIR, "index.html");
     if (fs.existsSync(indexHtml)) {
       // Página pública da clínica: o título e a prévia do link já saem com o nome da clínica
-      // (não "HelpClinic"). O painel (/admin) continua com o nome do sistema.
+      // (não "HelpVitae"). O painel (/admin) continua com o nome do sistema.
       // Relê o index.html quando o build muda (sem reiniciar o servidor).
       let htmlCache = { mtime: 0, text: "" };
       const lerHtml = () => {
@@ -201,9 +211,9 @@ export function createApp({
     app.get("/", (_req, res) => {
       res.status(200).type("text/html; charset=utf-8").send(`<!doctype html>
 <html lang="pt-BR">
-<head><meta charset="utf-8"><title>HelpClinic API</title></head>
+<head><meta charset="utf-8"><title>HelpVitae API</title></head>
 <body style="font-family:system-ui,sans-serif;max-width:600px;margin:48px auto;padding:0 20px;color:#111318;">
-  <h1>HelpClinic · Servidor ativo</h1>
+  <h1>HelpVitae · Servidor ativo</h1>
   <p>A API esta rodando na porta 4320. Compile a interface com <code>npm run build</code> ou rode <code>npm run dev</code>.</p>
   <p><a href="/api/health">/api/health</a> · <a href="/api/public/clinic/dra-helena-vilar">/api/public/clinic/dra-helena-vilar</a></p>
 </body>
@@ -245,7 +255,7 @@ if (isDirectRun) {
   const host = process.env.HOST || "127.0.0.1";
   const { app, wa } = createApp();
   app.listen(port, host, () => {
-    console.log(`HelpClinic rodando em http://${host}:${port}`);
+    console.log(`HelpVitae rodando em http://${host}:${port}`);
     // Avisos de configuração que mais pesam numa instalação de verdade.
     if (isProduction() && !String(process.env.PULSO_TRUST_PROXY || "").trim()) {
       console.warn("[pulso] Atenção: produção sem PULSO_TRUST_PROXY. Atrás de Traefik/Caddy/Dokploy, defina (ex.: PULSO_TRUST_PROXY=1) para o limite de login, a auditoria e o cookie Secure usarem o IP real.");

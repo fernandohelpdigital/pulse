@@ -250,7 +250,7 @@ export const AdminConexoes: React.FC<{ context: AdminContextResponse }> = ({ con
         <Bloco
           id="assinatura"
           icon={<CreditCard size={18} />}
-          title="Assinatura do HelpClinic"
+          title="Assinatura do HelpVitae"
           desc="Plano, forma de pagamento, faturas e cancelamento."
           open={aberto.has("assinatura") || new URLSearchParams(window.location.search).has("assinatura")}
           onToggle={toggle}

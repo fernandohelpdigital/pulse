@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from "react";
 import { Download, Printer, ShieldCheck, X } from "lucide-react";
-import html2pdf from "html2pdf.js";
 import { api } from "../lib/api";
 import { bodyMarkSummary, type BodyMark } from "./BodyMap";
 import { SPECIALTIES, summarizeSpecialtyLines, type SpecialtyData, type SpecialtyKey } from "../lib/especialidades";
@@ -199,6 +198,7 @@ export const DocumentoClinico: React.FC<{
     setPdfGenerating(true);
     setPdfError("");
     try {
+      const { default: html2pdf } = await import("html2pdf.js");
       const blob = await html2pdf().set({
         margin: [8, 8, 8, 8],
         image: { type: "png" },
@@ -208,7 +208,7 @@ export const DocumentoClinico: React.FC<{
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `pulso-${kind}-${patient.name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-|-$/g, "") || "documento"}.pdf`;
+      anchor.download = `helpvitae-${kind}-${patient.name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-|-$/g, "") || "documento"}.pdf`;
       anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) {
