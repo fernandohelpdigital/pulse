@@ -74,7 +74,7 @@
 .at-kpis { gap: 14px !important; }
 .at-kpis > .cstat { height: 100%; }
 @media (max-width: 1100px) { .at-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
-@media (max-width: 560px) { .at-kpis { grid-template-columns: 1fr !important; } }
+@media (max-width: 560px) { .at-kpis { gap: 8px !important; } }
 
 /* Relatórios: selo de comparação no tom certo (bom = verde, ruim = âmbar) */
 .rel-stat.is-up:not(.is-hero) .cstat-badge { background: var(--t-menta-s); color: var(--t-menta); }

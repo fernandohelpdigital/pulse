@@ -200,7 +200,8 @@ interface SusMatch {
   priceCents?: number;
 }
 
-export const PatientDrawer360: React.FC<{
+type PatientDrawerProps = {
+  openChart?: boolean;
   patientId: string | null;
   context: AdminContextResponse | null;
   onClose: () => void;
@@ -209,7 +210,20 @@ export const PatientDrawer360: React.FC<{
   atendimento?: { appointmentId: string; onFinished?: () => void } | null;
   /** Tela cheia (pagina do atendimento), em vez da gaveta por cima da lista. */
   asPage?: boolean;
-}> = ({ patientId, context, onClose, onChanged, atendimento = null, asPage = false }) => {
+};
+
+// Cada ficha mantém seu próprio rascunho, inclusive ao alternar atendimentos da mesma pessoa.
+export const PatientDrawer360: React.FC<PatientDrawerProps> = (props) =>
+  props.patientId ? (
+    <PatientRecord
+      key={JSON.stringify([props.context?.clinic?.id, props.patientId, props.atendimento?.appointmentId])}
+      {...props}
+    />
+  ) : null;
+
+const PatientRecord: React.FC<PatientDrawerProps> = ({
+  patientId, context, onClose, onChanged, atendimento = null, asPage = false, openChart = false,
+}) => {
   const accesses = accessesOf(context?.clinics, context?.clinic?.id);
   const isGestao = accesses.includes("gestao");
   const canMoney = isGestao || accesses.includes("recepcao");
@@ -225,7 +239,15 @@ export const PatientDrawer360: React.FC<{
     return () => { live = false; };
   }, [patientId]);
   const [loading, setLoading] = useState(false);
-  const [tab, setTab] = useState<DrawerTab>("resumo");
+  const [tab, setTab] = useState<DrawerTab>(() =>
+    canSeeClinical(accesses) ? (atendimento || openChart ? "prontuario" : "folha") : "resumo",
+  );
+  const feedbackPanel = useRef<HTMLDivElement>(null);
+  const tabs = useRef<HTMLDivElement>(null);
+  const noteForm = useRef<HTMLFormElement>(null);
+  const historyTitle = useRef<HTMLHeadingElement>(null);
+  const [savingNote, setSavingNote] = useState(false);
+  const [specialtyEdited, setSpecialtyEdited] = useState(false);
   const [desfecho, setDesfecho] = useState<{ open: boolean; tipo: DesfechoTipo; retornoDias: string; encaminhamento: string; recado: string; busy: boolean }>({
     open: false,
     tipo: "liberar",
@@ -385,6 +407,7 @@ export const PatientDrawer360: React.FC<{
       // O servidor devolve as evolucoes em "clinicalNotes".
       const res: PatientDetailPayload = { ...raw, notes: raw.notes || raw.clinicalNotes || [] };
       setScopeRestricted(null);
+      if (res.redacted) setTab((current) => current === "folha" || current === "prontuario" ? "resumo" : current);
       setData(res);
       const p = res.patient;
       setForm({
@@ -494,13 +517,9 @@ export const PatientDrawer360: React.FC<{
 
   useEffect(() => {
     if (patientId) {
-      setTab(canSeeClinical(accesses) ? (atendimento ? "prontuario" : "folha") : "resumo");
       setDesfecho((d) => ({ ...d, open: false, tipo: "liberar", recado: "", encaminhamento: "" }));
       setFeedback(null);
-      setEncounterAt("");
-      setEncounterModality("");
-      setTelemedicineAcknowledged(false);
-      loadPatient();
+      void loadPatient();
     }
   }, [patientId, loadPatient]);
 
@@ -590,6 +609,50 @@ export const PatientDrawer360: React.FC<{
     return () => window.clearTimeout(timer);
   }, [ciap2Query]);
 
+  const updateSpecialty = (next: SpecialtyData) => {
+    setSpecialtyEdited(true);
+    setSpecialtyData(next);
+  };
+  const dirtyNote = Boolean(
+    soap.subjective.trim() || soap.objective.trim() || soap.assessment.trim() || soap.plan.trim() ||
+    selectedCid || selectedCiap2 || selectedSigtap || bodyMarks.length || specialtyEdited ||
+    encounterAt || encounterModality || rxItems.some((rx) => rx.drug.trim() || rx.activeIngredient?.trim() || rx.dosage?.trim()),
+  );
+  useEffect(() => {
+    if (!dirtyNote) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirtyNote]);
+
+  useEffect(() => {
+    const strip = tabs.current;
+    const active = strip?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!strip || !active) return;
+    const rect = active.getBoundingClientRect();
+    const bounds = strip.getBoundingClientRect();
+    if (rect.left < bounds.left || rect.right > bounds.right) {
+      strip.scrollLeft += rect.left - bounds.left - (bounds.width - rect.width) / 2;
+    }
+  }, [tab]);
+
+  useEffect(() => {
+    if (feedback) feedbackPanel.current?.scrollIntoView({ block: "nearest" });
+  }, [feedback]);
+
+  const jumpTo = (target: HTMLElement | null) => {
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "start" });
+  };
+  const canLeaveNote = () => !savingNote && (!dirtyNote ||
+    window.confirm("A evolução ainda não foi registrada. Descartar o rascunho e sair?"));
+  const closeRecord = () => {
+    if (canLeaveNote()) onClose();
+  };
+
   if (!patientId) return null;
 
   const patient = data?.patient;
@@ -615,7 +678,7 @@ export const PatientDrawer360: React.FC<{
   };
 
   const removerPaciente = async () => {
-    if (!patient) return;
+    if (!patient || !canLeaveNote()) return;
     const ok = window.confirm(
       `Remover ${patient.name} do cadastro?\n\nSe já foi atendido, a ficha é arquivada: some das listas e do CRM, e o prontuário fica guardado por 20 anos (lei). Se nunca foi atendido, os dados são apagados.`,
     );
@@ -700,7 +763,7 @@ export const PatientDrawer360: React.FC<{
 
   const handleAddNote = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!patient) return;
+    if (!patient || savingNote) return;
     const hasEsp = hasSpecialtyContent(specialtyKey, specialtyData);
     if (susValidation?.blocking) {
       setFeedback({ kind: "err", msg: `Bloqueado pelo Validador SUS: ${susValidation.failMessages[0] || "CBO/CID incompatível com o procedimento SIGTAP."}` });
@@ -710,6 +773,8 @@ export const PatientDrawer360: React.FC<{
       setFeedback({ kind: "err", msg: "Preencha ao menos um campo da evolução, especialidade ou mapa do corpo." });
       return;
     }
+    setFeedback(null);
+    setSavingNote(true);
     try {
       const qtcVal = specialtyKey === "cardiologia" ? (specialtyData as CardioData)?.ecg?.qtcMs : undefined;
       const cdsFlagged = checkPrescriptionCds(rxItems, patient.allergies, patient.medications, qtcVal);
@@ -773,11 +838,14 @@ export const PatientDrawer360: React.FC<{
       setCdsOverrideReason("");
       setBodyMarks([]);
       setSpecialtyData({});
+      setSpecialtyEdited(false);
       setFeedback({ kind: "ok", msg: "Evolução registrada no prontuário." });
       await loadPatient();
       onChanged();
     } catch (err) {
       setFeedback({ kind: "err", msg: err instanceof Error ? err.message : "Erro ao registrar nota." });
+    } finally {
+      setSavingNote(false);
     }
   };
 
@@ -825,6 +893,7 @@ export const PatientDrawer360: React.FC<{
       setFeedback({ kind: "err", msg: "Diga para onde o paciente vai ser encaminhado." });
       return;
     }
+    if (!canLeaveNote()) return;
     setDesfecho((d) => ({ ...d, busy: true }));
     try {
       await api.fila.finalizar(atendimento.appointmentId, {
@@ -857,7 +926,7 @@ export const PatientDrawer360: React.FC<{
       <div
         className={asPage ? "p360-page" : "drawer-backdrop"}
         onMouseDown={(e) => {
-          if (!asPage && e.target === e.currentTarget) onClose();
+          if (!asPage && e.target === e.currentTarget) closeRecord();
         }}
       >
         <div
@@ -880,11 +949,11 @@ export const PatientDrawer360: React.FC<{
                   </div>
                 </div>
                 {asPage ? (
-                  <button type="button" className="btn btn-secondary btn-sm p360-back" onClick={onClose}>
+                  <button type="button" className="btn btn-secondary btn-sm p360-back" onClick={closeRecord} disabled={savingNote}>
                     <ArrowLeft size={15} /> Voltar para a fila
                   </button>
                 ) : (
-                  <button type="button" className="pulso-icon-btn" onClick={onClose} aria-label="Fechar ficha">
+                  <button type="button" className="pulso-icon-btn" onClick={closeRecord} disabled={savingNote} aria-label="Fechar ficha">
                     <X size={18} />
                   </button>
                 )}
@@ -948,7 +1017,7 @@ export const PatientDrawer360: React.FC<{
             </div>
           </div>
 
-          <div className="p360-tabs" role="tablist">
+          <div ref={tabs} className="p360-tabs" role="tablist" aria-label="Seções da ficha">
             {clinical && (
               <button
                 type="button"
@@ -978,6 +1047,7 @@ export const PatientDrawer360: React.FC<{
                 onClick={() => setTab("prontuario")}
               >
                 <Stethoscope size={14} /> Prontuário ({data?.notes?.length || 0})
+                {dirtyNote && <span className="p360-draft" role="status">{savingNote ? "Salvando…" : "Não salvo"}</span>}
               </button>
             )}
             <button
@@ -1026,7 +1096,11 @@ export const PatientDrawer360: React.FC<{
 
           <div className="drawer-body">
             {feedback && (
-              <div className={feedback.kind === "ok" ? "p360-feedback-ok" : "p360-feedback-err"}>
+              <div
+                ref={feedbackPanel}
+                role={feedback.kind === "ok" ? "status" : "alert"}
+                className={feedback.kind === "ok" ? "p360-feedback-ok" : "p360-feedback-err"}
+              >
                 {feedback.msg}
               </div>
             )}
@@ -1467,6 +1541,14 @@ export const PatientDrawer360: React.FC<{
 
                 {tab === "prontuario" && clinical && (
                   <div className="p360-section">
+                    <nav className="p360-shortcuts" aria-label="Atalhos do prontuário">
+                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => jumpTo(noteForm.current)}>
+                        {dirtyNote ? "Retomar evolução" : "Nova evolução"}
+                      </button>
+                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => jumpTo(historyTitle.current)}>
+                        Histórico ({data?.notes?.length || 0})
+                      </button>
+                    </nav>
                     {patient && (
                       <ClinicalProvenancePanel
                         patientId={patient.id}
@@ -1487,11 +1569,12 @@ export const PatientDrawer360: React.FC<{
                       </div>
                       {patient && <ProblemasPanel patientId={patient.id} canEdit={canProblems} refreshKey={data?.notes?.length || 0} />}
                     </section>
-                    <form onSubmit={handleAddNote} className="p360-section">
+                    <form ref={noteForm} tabIndex={-1} aria-label="Nova evolução" onSubmit={handleAddNote} className="p360-section">
+                      <fieldset className="p360-note-fields" disabled={savingNote} aria-label="Dados da evolução">
                       <div className="p360-section-head">
                         <h3 className="p360-section-title">Nova evolução</h3>
                         <button type="submit" className="btn btn-primary btn-sm">
-                          <Plus size={14} /> Registrar evolução
+                          <Plus size={14} /> {savingNote ? "Salvando…" : "Registrar evolução"}
                         </button>
                       </div>
 
@@ -1508,7 +1591,7 @@ export const PatientDrawer360: React.FC<{
                       {specialtyKey === "odontologia" && (
                         <OdontogramaPanel
                           value={specialtyData as OdontoData}
-                          onChange={(next) => setSpecialtyData(next)}
+                          onChange={updateSpecialty}
                           historyTeeth={(() => {
                             const lastOd = (data?.notes || []).find((n) => n.specialtyKey === "odontologia")?.specialtyData as OdontoData | undefined;
                             return lastOd?.teeth as Record<string, ToothEntry> | undefined;
@@ -1525,7 +1608,7 @@ export const PatientDrawer360: React.FC<{
                       {specialtyKey === "cardiologia" && (
                         <CardioPanel
                           value={specialtyData as CardioData}
-                          onChange={(next) => setSpecialtyData(next)}
+                          onChange={updateSpecialty}
                           lastEscuta={(() => {
                             const withEscuta = (data?.appointments || []).find((a) => a.escuta && (a.escuta.pa || a.escuta.fc));
                             return withEscuta?.escuta ? { pa: withEscuta.escuta.pa, fc: withEscuta.escuta.fc } : null;
@@ -1565,7 +1648,7 @@ export const PatientDrawer360: React.FC<{
                       {specialtyKey === "fisioterapia" && (
                         <FisioPanel
                           value={specialtyData as FisioData}
-                          onChange={(next) => setSpecialtyData(next)}
+                          onChange={updateSpecialty}
                           firstSessionEva={(() => {
                             const fisioNotes = (data?.notes || []).filter((n) => n.specialtyKey === "fisioterapia");
                             const oldest = fisioNotes[fisioNotes.length - 1]?.specialtyData as FisioData | undefined;
@@ -2143,8 +2226,10 @@ export const PatientDrawer360: React.FC<{
                           );
                         })}
                       </div>
+                      </fieldset>
                     </form>
 
+                    <h3 ref={historyTitle} tabIndex={-1} className="p360-section-title">Histórico de evoluções</h3>
                     <div className="p360-list" style={{ marginTop: 16 }}>
                       {(data?.notes || []).length === 0 ? (
                         <div style={{ color: "var(--tinta-2)", padding: 12 }}>

@@ -1,6 +1,6 @@
 import { FormaPagamento } from "../components/FormaPagamento";
 import { AssistenteIa } from "../components/AssistenteIa";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BellRing,
   CalendarPlus,
@@ -38,6 +38,8 @@ import {
 import { navigate, useRoute } from "../lib/router";
 import { nomeDaForma } from "../lib/pagamento";
 import { SPACES, canSeeClinical, type Access } from "../lib/spaces";
+import { agendaMatcher } from "../lib/agenda";
+import "../styles/fila.css";
 import { ClinicStat } from "../components/ClinicStat";
 import { PatientDrawer360 } from "../components/PatientDrawer360";
 import { RISK_LABEL, escutaPartes } from "../components/FolhaDeRosto";
@@ -114,20 +116,29 @@ export const AdminAtendimentos: React.FC<{
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<Filtro>("clinica");
+  const [query, setQuery] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
+  const request = useRef(0);
   const [mine, setMine] = useState(space === "profissional");
   const [now, setNow] = useState(() => Date.now());
   const [addOpen, setAddOpen] = useState(false);
   const [escutaFor, setEscutaFor] = useState<FilaItem | null>(null);
   const [payFor, setPayFor] = useState<{ item: FilaItem | null; task: TarefaRecepcao | null; amountCents: number } | null>(null);
   const [caixa, setCaixa] = useState<CaixaHoje | null>(null);
-  const [drawer, setDrawer] = useState<{ patientId: string; appointmentId?: string } | null>(null);
+  const [drawer, setDrawer] = useState<{ patientId: string; appointmentId?: string; chart?: boolean } | null>(null);
   const { route } = useRoute();
   // /admin/atendimentos/<id>: o atendimento abre numa pagina propria, como no PEC.
   const pageId = route.kind === "admin" && route.section === "atendimentos" ? route.id : undefined;
 
-  useEffect(() => setMine(space === "profissional"), [space]);
+  const switchQueue = (next: boolean) => {
+    if (next === mine) return;
+    request.current++;
+    setFila(null);
+    setMine(next);
+  };
 
   const load = useCallback(async () => {
+    const current = ++request.current;
     try {
       const caixaOk = accesses.includes("recepcao") || isGestao;
       const [f, t, e, cx] = await Promise.all([
@@ -136,12 +147,14 @@ export const AdminAtendimentos: React.FC<{
         api.fila.exames({ open: "1" }).catch(() => ({ exams: [] })),
         caixaOk ? api.fila.caixaHoje().catch(() => null) : Promise.resolve(null),
       ]);
+      if (current !== request.current) return;
       setCaixa(cx);
       setFila(f);
       setTasks(t.tasks);
       setExams(e.exams);
       setErr("");
     } catch (e) {
+      if (current !== request.current) return;
       setErr(e instanceof Error ? e.message : "Erro ao carregar a fila.");
     }
   }, [mine, accesses, isGestao]);
@@ -167,8 +180,10 @@ export const AdminAtendimentos: React.FC<{
       await fn();
       if (ok) setToast(ok);
       await load();
+      return true;
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Não deu certo.");
+      return false;
     } finally {
       setBusy(null);
     }
@@ -192,7 +207,15 @@ export const AdminAtendimentos: React.FC<{
     return Math.round(waits.reduce((a, b) => a + b, 0) / waits.length);
   }, [items, now]);
 
-  const visiveis = items.filter((i) => {
+  const match = agendaMatcher(query);
+  const found = items.filter((i) =>
+    match([i.patient?.name, i.professional.name, i.service, i.channel !== "demanda" ? i.time : null], i.patient?.phone),
+  );
+  const clearSearch = () => {
+    setQuery("");
+    searchInput.current?.focus();
+  };
+  const visiveis = found.filter((i) => {
     if (filtro === "clinica") return LIVE.has(i.status);
     if (filtro === "agendados") return i.status === "scheduled" || i.status === "confirmed";
     if (filtro === "atendidos") return i.status === "completed" || i.status === "no_show";
@@ -215,8 +238,8 @@ export const AdminAtendimentos: React.FC<{
 
   const atender = async (i: FilaItem) => {
     if (!i.patient) return;
-    await act(i.id, () => (i.status === "in_progress" ? Promise.resolve() : api.fila.iniciar(i.id)));
-    navigate(`/admin/atendimentos/${encodeURIComponent(i.id)}`);
+    const started = await act(i.id, () => (i.status === "in_progress" ? Promise.resolve() : api.fila.iniciar(i.id)));
+    if (started) navigate(`/admin/atendimentos/${encodeURIComponent(i.id)}`);
   };
 
   if (pageId) {
@@ -272,12 +295,10 @@ export const AdminAtendimentos: React.FC<{
             <span className="px-space-dot" aria-hidden="true" />
             {sp.label}
           </span>
-          <h1 className="page-title">{space === "profissional" ? "Minha fila" : "Atendimentos do dia"}</h1>
+          <h1 className="page-title">{mine ? "Minha fila" : "Atendimentos do dia"}</h1>
           <p className="page-sub">
             {fila ? hojeLongo(fila.date) : "…"}
-            {space === "recepcao" && " · quem chegou, quem espera e o que fazer depois da consulta."}
             {space === "enfermagem" && " · escuta inicial e classificação de risco."}
-            {space === "profissional" && " · chame, atenda e finalize. A recepção cuida do resto."}
             {space === "gestao" && " · a fila inteira, do jeito que cada equipe vê."}
           </p>
         </div>
@@ -295,10 +316,10 @@ export const AdminAtendimentos: React.FC<{
           )}
           {accesses.includes("profissional") && space !== "recepcao" && (
             <div className="seg-tabs at-mine" role="tablist" aria-label="De quem é a fila">
-              <button type="button" role="tab" aria-selected={mine} className={`seg-tab${mine ? " is-active" : ""}`} onClick={() => setMine(true)}>
+              <button type="button" role="tab" aria-selected={mine} className={`seg-tab${mine ? " is-active" : ""}`} disabled={!!busy} onClick={() => switchQueue(true)}>
                 Minha fila
               </button>
-              <button type="button" role="tab" aria-selected={!mine} className={`seg-tab${!mine ? " is-active" : ""}`} onClick={() => setMine(false)}>
+              <button type="button" role="tab" aria-selected={!mine} className={`seg-tab${!mine ? " is-active" : ""}`} disabled={!!busy} onClick={() => switchQueue(false)}>
                 Todos
               </button>
             </div>
@@ -317,8 +338,9 @@ export const AdminAtendimentos: React.FC<{
       </div>
 
       {err && (
-        <div className="p360-feedback-err" role="alert" onClick={() => setErr("")}>
+        <div className="p360-feedback-err at-error" role="alert">
           {err}
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => void load()}>Atualizar fila</button>
         </div>
       )}
 
@@ -382,7 +404,7 @@ export const AdminAtendimentos: React.FC<{
                 [
                   ["clinica", "Na clínica", counts.clinica],
                   ["agendados", "Agendados", counts.agendados],
-                  ["atendidos", "Atendidos", counts.atendidos + counts.naoAguardou],
+                  ["atendidos", "Encerrados", counts.atendidos + counts.naoAguardou],
                   ["todos", "Todos", counts.todos],
                 ] as Array<[Filtro, string, number]>
               ).map(([k, label, n]) => (
@@ -391,11 +413,49 @@ export const AdminAtendimentos: React.FC<{
                 </button>
               ))}
             </div>
-            {escutaLigada && <span className="at-flag">Escuta inicial ligada</span>}
+            <div className="at-query">
+              <Search size={18} aria-hidden="true" />
+              <input
+                type="search"
+                ref={searchInput}
+                autoComplete="off"
+                aria-label="Buscar por paciente, telefone, profissional, serviço ou horário"
+                placeholder="Buscar na fila"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape" && query) {
+                    event.preventDefault();
+                    clearSearch();
+                  }
+                }}
+              />
+              {query && <button type="button" aria-label="Limpar busca" onClick={clearSearch}><X size={17} /></button>}
+            </div>
+            <div className="at-info">
+              <span role="status">
+                {query.trim() && fila && (
+                  <>
+                    {visiveis.length} de {found.length} {found.length === 1 ? "resultado" : "resultados"}
+                    {found.length > visiveis.length && (
+                      <button type="button" onClick={() => setFiltro("todos")}>Ver todos</button>
+                    )}
+                  </>
+                )}
+              </span>
+              {escutaLigada && <span className="at-flag">Escuta inicial ligada</span>}
+            </div>
           </div>
 
           {!fila ? (
-            <div className="at-empty">Carregando a fila…</div>
+            <div className="at-empty">{err ? "Fila indisponível." : "Carregando a fila…"}</div>
+          ) : query.trim() && !visiveis.length ? (
+            <div className="at-empty">
+              <Search size={22} aria-hidden="true" />
+              <strong>{found.length ? "Nenhum resultado neste filtro." : "Nenhum resultado nesta fila."}</strong>
+              <span>{found.length ? "Veja todas as etapas do dia mantendo a busca." : "Confira o nome, o telefone ou o horário."}</span>
+              <button type="button" className="btn btn-secondary" onClick={clearSearch}>Limpar busca</button>
+            </div>
           ) : visiveis.length === 0 ? (
             <div className="at-empty">
               <Clock3 size={22} />
@@ -429,6 +489,7 @@ export const AdminAtendimentos: React.FC<{
                       <button
                         type="button"
                         className="at-name"
+                        disabled={!i.patient}
                         onClick={() => i.patient && setDrawer({ patientId: i.patient.id, appointmentId: i.status === "in_progress" && canAct.atender ? i.id : undefined })}
                       >
                         {i.patient?.name || "Paciente"}
@@ -443,6 +504,20 @@ export const AdminAtendimentos: React.FC<{
                         {desk && pago && <span className="at-tag is-pago">pago ✓</span>}
                         {clinical && i.allergies && !/^(nenhum|nega)/i.test(i.allergies) && <span className="at-tag is-hot">alergia: {i.allergies}</span>}
                       </div>
+                      {clinical && i.patient && (
+                        <button
+                          type="button"
+                          className="at-chart"
+                          aria-label={`Prontuário de ${i.patient.name}`}
+                          onClick={() => i.patient && setDrawer({
+                            patientId: i.patient.id,
+                            appointmentId: i.status === "in_progress" && canAct.atender ? i.id : undefined,
+                            chart: true,
+                          })}
+                        >
+                          <Stethoscope size={14} /> Prontuário
+                        </button>
+                      )}
                       {vitals.length > 0 && (
                         <div className="at-vitals">
                           {vitals.map(([k, v]) => (
@@ -690,6 +765,7 @@ export const AdminAtendimentos: React.FC<{
       {drawer && (
         <PatientDrawer360
           patientId={drawer.patientId}
+          openChart={drawer.chart}
           context={context}
           onClose={() => setDrawer(null)}
           onChanged={() => void load()}
