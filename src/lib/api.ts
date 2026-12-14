@@ -2043,7 +2043,7 @@ export const api = {
       status?: string;
       kind?: string;
       search?: string;
-    }) => request<AppointmentsListResponse>("/api/admin/appointments", { query }),
+    }, signal?: AbortSignal) => request<AppointmentsListResponse>("/api/admin/appointments", { query, signal }),
     getAppointment: (id: string) =>
       request<{ appointment: AppointmentItem }>(
         `/api/admin/appointments/${encodeURIComponent(id)}`,
