@@ -134,6 +134,7 @@ function sanitizeUser(user) {
     name: user.name,
     email: user.email,
     role: user.role,
+    demoRole: demoRoleFor(user),
     defaultClinicId: user.default_clinic_id || null,
     isPlatformAdmin: Boolean(user.is_platform_admin),
     avatarUrl: user.avatar_url || "",
@@ -626,6 +627,13 @@ export const DEMO_TEAM = {
 };
 const DEMO_CLINIC_ID = "cli_helena";
 
+// A tela de pausa só pode reiniciar um perfil público conhecido pelo servidor.
+function demoRoleFor(user) {
+  if (!isDemoEnabled() || user.is_platform_admin) return null;
+  if (user.email?.toLowerCase() === DEMO_EMAIL) return "gestao";
+  return Object.keys(DEMO_TEAM).find((key) => DEMO_TEAM[key].id === user.id && DEMO_TEAM[key].email === user.email) ?? null;
+}
+
 function ensureDemoMember(db, key) {
   const p = DEMO_TEAM[key];
   if (!p) return null;
@@ -734,7 +742,7 @@ export function hardenInstallation(db, { log = console } = {}) {
     const nova = demoPassword();
     db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hashPassword(nova), antiga.id);
     db.prepare("DELETE FROM sessions WHERE user_id = ?").run(antiga.id);
-    log.log?.(`[pulso] A conta demo usava a senha publica antiga e ganhou uma nova: ${DEMO_EMAIL} / ${nova}`);
+    log.log?.("[HelpVitae] Senha antiga da demonstração substituída.");
   }
   if (!isDemoEnabled()) {
     // Equipe da demo fora do ar quando a demo está desligada.
@@ -819,6 +827,7 @@ export function createAuthRouter(db, { rateLimiter = createRateLimiter() } = {})
       authenticated: true,
       user,
       clinics,
+      ...getAuthMeta(),
       activeClinicId: pickDefaultClinicId(db, user, clinics),
     };
   }
@@ -1013,7 +1022,7 @@ export function createAuthRouter(db, { rateLimiter = createRateLimiter() } = {})
       .get(DEMO_EMAIL);
     // Entrar como alguém da equipe demo (recepção, enfermagem, médico). Só se a dona demo existe.
     const as = String(req.body?.as || "").trim();
-    if (as && as !== "gestao" && !DEMO_TEAM[as]) {
+    if (as && as !== "gestao" && !Object.hasOwn(DEMO_TEAM, as)) {
       return res.status(400).json({ error: "Escolha recepção, enfermagem ou médico.", code: "INVALID_DEMO_ROLE" });
     }
     const demoUser = owner && DEMO_TEAM[as] ? ensureDemoMember(db, as) : owner;

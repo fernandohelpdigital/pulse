@@ -321,9 +321,32 @@ try {
     assert.ok(me.json.clinics.length >= 1);
     clinicA = me.json.clinics[0];
     // HelpVitae: a suíte age como administrador da plataforma (cria e clona clínicas).
+    assert.equal(me.json.user.demoRole, "gestao");
     assert.equal(me.json.user.isPlatformAdmin, false, "conta demo não nasce administradora");
     db.prepare("UPDATE users SET is_platform_admin = 1 WHERE id = ?").run(me.json.user.id);
     adminProfessionalId = db.prepare("SELECT professional_id FROM clinic_members WHERE user_id = ? AND clinic_id = ?").get(me.json.user.id, clinicA.id)?.professional_id || null;
+  });
+
+  await test("Demo em pausa: novo acesso preserva o perfil e a sessão anterior continua bloqueada", async () => {
+    const login = () => httpJson("/api/auth/demo-login", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ as: "recepcao" }),
+    });
+    const first = await login();
+    const Cookie = first.headers.get("set-cookie").split(";")[0];
+    const headers = { Cookie, "Content-Type": "application/json" };
+    assert.equal(first.json.user.demoRole, "recepcao");
+    const lock = await httpJson("/api/auth/session/lock", { method: "POST", headers, body: "{}" });
+    assert.equal(lock.status, 200);
+    const paused = await httpJson("/api/auth/me", { headers });
+    assert.equal(paused.json.locked, true);
+    assert.equal(paused.json.user.demoRole, "recepcao");
+    const next = await login();
+    assert.equal(next.json.user.id, first.json.user.id);
+    assert.notEqual(next.headers.get("set-cookie").split(";")[0], Cookie);
+    assert.equal((await httpJson("/api/admin/context", { headers })).status, 423);
+    assert.equal((await httpJson("/api/auth/demo-login", {
+      method: "POST", headers, body: JSON.stringify({ as: "invalido" }),
+    })).status, 400);
   });
 
   await test("Assinatura Stripe: anual com 40% off, webhook assinado grava o plano, demo não mexe", async () => {
@@ -349,7 +372,7 @@ try {
     const semChave = await httpJson("/api/admin/billing/checkout", { method: "POST", headers: H, body: JSON.stringify({ plan: "essencial" }) });
     assert.equal(semChave.status, 503);
 
-    const secret = "whsec_teste_helpclinic";
+    const secret = "whsec_teste_helpvitae";
     const antes = process.env.STRIPE_WEBHOOK_SECRET;
     process.env.STRIPE_WEBHOOK_SECRET = secret;
     try {
@@ -381,7 +404,7 @@ try {
 
   await test("Página de planos: cadastro público valida, cria clínica + dono e abre o Checkout com 14 dias", async () => {
     const J = { "Content-Type": "application/json" };
-    const base = { nome: "Dra Teste", clinica: "Clínica Planos", email: "planos@teste.helpclinic", senha: "SenhaForte!2026", plano: "essencial", intervalo: "ano", ref: "goiania-01" };
+    const base = { nome: "Dra Teste", clinica: "Clínica Planos", email: "planos@teste.helpvitae", senha: "SenhaForte!2026", plano: "essencial", intervalo: "ano", ref: "goiania-01" };
     const curta = await httpJson("/api/public/assinar", { method: "POST", headers: J, body: JSON.stringify({ ...base, senha: "curta" }) });
     assert.equal(curta.status, 400);
     assert.equal(curta.json.code, "WEAK_PASSWORD");
@@ -918,8 +941,10 @@ try {
     assert.equal(res.headers.get("x-content-type-options"), "nosniff");
     assert.equal(res.headers.get("x-frame-options"), "SAMEORIGIN");
     assert.equal(res.headers.get("x-powered-by"), null);
+    assert.equal((await res.json()).service, "helpvitae");
 
     const second = await loginAs("intruso@teste.com", "senha-do-intruso-123");
+    assert.equal((await httpJson("/api/auth/me", { headers: { Cookie: second.cookie } })).json.user.demoRole, null);
     const weak = await httpJson("/api/auth/password", {
       method: "POST",
       headers: { "Content-Type": "application/json", Cookie: second.cookie },

@@ -360,7 +360,7 @@ export function createStripeWebhookRouter(db, { stripe = stripeApi, log = consol
       db.prepare("INSERT OR IGNORE INTO stripe_events (id, type, received_at) VALUES (?, ?, ?)").run(event.id, String(event.type || ""), new Date().toISOString());
       res.json({ received: true });
     } catch (err) {
-      log.warn?.("[helpclinic] Webhook Stripe falhou:", err.message);
+      log.warn?.("[HelpVitae] Webhook Stripe falhou:", err.message);
       // 500 faz o Stripe tentar de novo mais tarde.
       res.status(500).json({ error: "Falha ao processar." });
     }

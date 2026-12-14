@@ -253,3 +253,65 @@
 .pulso-mascote { display: block; flex: none; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(31, 86, 255, 0.28)); user-select: none; }
 .auth-rail-mark:has(.pulso-mascote) { width: 48px; height: 48px; border-radius: 15px; background: #fff; box-shadow: 0 8px 18px -8px rgba(5, 20, 70, 0.45); }
 .auth-rail-mark .pulso-mascote { width: 36px; height: 36px; filter: none; }
+
+/* O espaço disponível muda com a agenda e o menu lateral, mesmo na mesma tela. */
+.bento-col-primary { container: resumo / inline-size; }
+.bento-col-primary .bento-kpi-row {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.bento-kpi-row .cstat {
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  text-align: left;
+  align-content: start;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 20px;
+}
+.bento-kpi-row .cstat-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 4px;
+}
+.bento-kpi-row .cstat-top > .ci-dot { width: 34px !important; height: 34px !important; border-radius: 11px !important; }
+.bento-kpi-row .cstat-top > .cstat-badge {
+  position: static;
+  color: var(--tinta-1);
+  padding: 4px 7px;
+  font-size: 12px;
+  flex: 0 1 auto;
+  white-space: normal;
+}
+.bento-kpi-row .cstat-label { padding: 0; font-size: 13px; min-height: 2.5em; }
+.bento-kpi-row .cstat-value { width: 100%; justify-content: start; }
+.bento-kpi-row .cstat-value strong {
+  font-size: clamp(16px, 13.6cqi, 30px);
+  line-height: 1.15;
+  overflow-wrap: normal;
+  white-space: normal;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+}
+.bento-kpi-row .is-wide-money .cstat-value strong { font-size: clamp(14px, 11.5cqi, 28px); }
+.bento-kpi-row .is-long-money .cstat-value strong { font-size: clamp(12px, 9.3cqi, 25px); }
+.bento-kpi-row .cstat-sub { color: var(--tinta-2); text-wrap: pretty; }
+.bento-kpi-row .cstat.is-hero {
+  --tc: var(--azul-fundo-2);
+  color: var(--acao-texto);
+}
+.bento-kpi-row .cstat.is-hero :is(.cstat-label, .cstat-value strong, .cstat-sub, .cstat-barlbl) { color: inherit; }
+.bento-kpi-row .cstat-barwrap { justify-items: start; }
+.bento-kpi-row .cstat-bar { height: 6px; }
+.bento-kpi-row .cstat-bar > span { min-width: 0; }
+@container resumo (max-width: 669px) {
+  .bento-col-primary .bento-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bento-kpi-row .cstat { padding: 14px; }
+}
+@container resumo (max-width: 329px) {
+  .bento-col-primary .bento-kpi-row { grid-template-columns: 1fr; }
+  .bento-kpi-row .cstat-label { min-height: auto; }
+}

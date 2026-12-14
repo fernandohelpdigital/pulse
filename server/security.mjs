@@ -8,7 +8,7 @@ export { AUDIT_GENESIS_HASH, computeAuditEntryHash };
  * Variaveis de ambiente:
  *  - NODE_ENV=production      liga o modo producao (demo desligado, CORS fechado, codigo de instalacao).
  *  - PULSO_DEMO=1|0           liga/desliga a demonstracao. Padrao: DESLIGADA. Liga com PULSO_DEMO=1 ou `npm run demo`.
- *  - PULSO_DEMO_PASSWORD=...  senha da conta demo (senao uma aleatoria e impressa no log quando a demo liga).
+ *  - PULSO_DEMO_PASSWORD=...  senha da conta demo (se omitida, gera uma aleatória sem exibir no log).
  *  - PULSO_TRUST_PROXY=...    valor do "trust proxy" do Express (ex.: 1, "loopback", "10.0.0.0/8").
  *                             So configure se o HelpVitae estiver atras de um proxy reverso (Traefik, Nginx).
  *  - PULSO_SETUP_TOKEN=...    codigo de instalacao fixo (senao um aleatorio e impresso no log).

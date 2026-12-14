@@ -94,6 +94,18 @@ npm start
 
 Abra <http://127.0.0.1:4320>. O site da clínica fica na raiz e o painel em `/admin`.
 
+### Prévia e catálogo SUS
+
+Use `npm run demo` em ambiente local isolado, com dados fictícios e sem credenciais de serviços reais. Abra `/admin?demo` para a gestão ou `/admin?demo=recepcao` para a recepção. Use Alt+L para testar a pausa. Retomar cria uma nova sessão do mesmo perfil de demonstração. As contas da clínica continuam exigindo senha e, quando habilitado, segundo fator.
+
+A suíte completa precisa de duas competências do DATASUS. O Git não inclui o catálogo nem os pacotes. Para preparar uma cópia independente, sem substituir o SQLite do aplicativo, siga estes passos.
+
+1. Coloque os pacotes oficiais BDSIA de duas competências distintas em `data/datasus` ou defina `PULSO_DATASUS_DIR`. Confira a procedência e a revisão dos arquivos antes da importação.
+2. Rode `npm run sus:preparar`. O comando usa a última revisão de cada uma das duas competências mais recentes. Ele extrai o conteúdo 7z sem executar os arquivos .exe, verifica as tabelas e a integridade do banco e imprime o caminho e os hashes dos pacotes. Use `tar.exe` com suporte a 7z no Windows ou `bsdtar` no Linux (incluído na imagem Docker).
+3. Depois de conferir a saída, defina `PULSO_SUS_DB_PATH` com o caminho absoluto do novo `sus.sqlite` para o processo de teste. Rode `npm test`, `npm run typecheck` e `npm run build`. Cada preparo cria uma pasta própria. Descarte cópias temporárias quando terminar de usá-las.
+
+O preparo não ativa a base em produção. A troca do catálogo exige conferir a competência, guardar backup e validar o acesso por perfil. A volta ao arquivo anterior requer reiniciar o processo com o caminho original.
+
 ### Docker e Dokploy
 
 O repositório tem um `Dockerfile`.

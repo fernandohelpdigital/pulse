@@ -7,6 +7,8 @@ RUN npm run build
 
 FROM node:22-alpine
 WORKDIR /app
+# O pacote BDSIA contém um arquivo 7z. O tar do BusyBox não lê esse formato.
+RUN apk add --no-cache libarchive-tools && bsdtar --version
 ENV NODE_ENV=production
 ENV PORT=4320
 # Dentro do container precisa escutar em todas as interfaces, senao o -p 4320:4320 nao alcanca.

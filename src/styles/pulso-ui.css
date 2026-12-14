@@ -1475,7 +1475,6 @@ button.kpi-card:hover {
 /* ---------------------------------------------------------------- Celular: numeros dois por linha */
 
 @media (max-width: 720px) {
-  .bento-kpi-row,
   .kpi-strip-5,
   .kpi-strip-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
