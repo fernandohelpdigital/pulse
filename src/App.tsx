@@ -561,7 +561,7 @@ export const App: React.FC = () => {
           {route.section === "relatorios" && <AdminRelatorios context={adminCtx} />}
           {route.section === "bpa" && <AdminBpa context={adminCtx} />}
           {route.section === "contratos" && <AdminContratos context={adminCtx} soPaciente={space === "recepcao"} />}
-          {route.section === "atendimentos" && <AdminAtendimentos context={adminCtx} space={space} accesses={accesses} />}
+          {route.section === "atendimentos" && <AdminAtendimentos key={JSON.stringify([adminCtx.clinic.id, space])} context={adminCtx} space={space} accesses={accesses} />}
         </Suspense>
       ) : (
         <div className="panel">
