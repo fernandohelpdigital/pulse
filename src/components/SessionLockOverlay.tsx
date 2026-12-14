@@ -1,11 +1,13 @@
 import React, { useState } from "react";
 import { Lock, LogOut, ShieldCheck } from "lucide-react";
-import { api, ApiError, type AuthUser } from "../lib/api";
+import { api, ApiError, type AuthMeResponse, type AuthUser } from "../lib/api";
+import { HelpDigitalSelo } from "./HelpDigitalSelo";
 import { PulsoLogo } from "./PulsoLogo";
 
 interface SessionLockOverlayProps {
   user: AuthUser;
   clinicName?: string;
+  onDemoRestart: (payload: AuthMeResponse) => void;
   onUnlocked: () => void;
   onLogout: () => void;
 }
@@ -13,6 +15,7 @@ interface SessionLockOverlayProps {
 export const SessionLockOverlay: React.FC<SessionLockOverlayProps> = ({
   user,
   clinicName,
+  onDemoRestart,
   onUnlocked,
   onLogout,
 }) => {
@@ -50,6 +53,37 @@ export const SessionLockOverlay: React.FC<SessionLockOverlayProps> = ({
     } finally {
       setBusy(false);
     }
+  }
+
+  if (user.demoRole) {
+    const role = user.demoRole;
+    async function restartDemo() {
+      setBusy(true);
+      setError("");
+      try {
+        // Nova sessão pública pelo endpoint normal. Não desbloqueia a sessão anterior.
+        onDemoRestart(await api.auth.demoLogin(role));
+      } catch (err) {
+        setError(err instanceof ApiError ? err.message : "Não foi possível reabrir a demonstração. Tente novamente.");
+      } finally {
+        setBusy(false);
+      }
+    }
+    return (
+      <main className="auth-stage">
+        <section className="panel auth-pause" aria-labelledby="lock-title">
+          <PulsoLogo size={32} />
+          <h1 id="lock-title" className="panel-title">Demonstração em pausa</h1>
+          <p className="panel-sub">Volte ao HelpVitae com o mesmo perfil e dados de exemplo. Use apenas dados fictícios.</p>
+          {error && <div className="auth-error" role="alert">{error}</div>}
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={restartDemo}>
+            {busy ? "Abrindo…" : "Retomar demonstração"}
+          </button>
+          <button type="button" className="btn btn-secondary" disabled={busy} onClick={onLogout}>Voltar ao login</button>
+          <HelpDigitalSelo variante={document.documentElement.dataset.theme === "dark" ? "branca" : "escura"} />
+        </section>
+      </main>
+    );
   }
 
   return (

@@ -38,18 +38,13 @@ import { adminPathFor, navigate, type AdminSection } from "../lib/router";
 import { PulsoLogo } from "./PulsoLogo";
 import { HelpDigitalSelo } from "./HelpDigitalSelo";
 
-/** Conta da demonstração pública (dona demo ou equipe demo). */
-function isContaDemo(email: string | undefined): boolean {
-  const e = String(email || "").toLowerCase();
-  return e === "admin@pulso.clinic" || e.endsWith("@demo.pulso.clinic");
-}
-
 export interface AdminShellBadges {
   riskCount?: number;
   susChangesCount?: number;
 }
 
 interface AdminShellProps {
+  demo: boolean;
   section: AdminSection;
   user: AuthUser;
   clinic: ClinicBrief | null;
@@ -233,6 +228,7 @@ function getInitials(name: string): string {
 
 export const AdminShell: React.FC<AdminShellProps> = ({
   section,
+  demo,
   user,
   clinic,
   clinics,
@@ -256,7 +252,6 @@ export const AdminShell: React.FC<AdminShellProps> = ({
       ? ALL_NAV_ITEMS.filter((i) => spaceDef.sections.includes(i.id))
       : spaceDef.sections.map((id) => ALL_NAV_ITEMS.find((i) => i.id === id)).filter((i): i is NavDef => Boolean(i))
   ).map((i) => (quemAtende && i.id === "agenda" ? { ...i, label: space === "profissional" ? "Minha agenda" : "Agenda do dia" } : i));
-  const demo = isContaDemo(user.email);
   const [mini, setMini] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem(MINI_STORAGE_KEY) === "1";
@@ -713,10 +708,12 @@ export const AdminShell: React.FC<AdminShellProps> = ({
         {demo && (
           <div className="px-demo-faixa" role="region" aria-label="Demonstração do HelpVitae">
             <span className="px-demo-faixa-txt">
-              <strong>Você está na demonstração do HelpVitae.</strong> Os dados são de exemplo. Gostou do que viu? Comece agora com 14 dias grátis.
+              <strong>Demo HelpVitae</strong>
+              <span>Use apenas dados fictícios.</span>
             </span>
             <a className="px-demo-faixa-btn" href="/planos" target="_blank" rel="noopener noreferrer">
-              Ver planos e preços
+              <span>Ver planos e preços</span><span className="px-demo-short">Planos</span>
+              <ExternalLink size={15} aria-hidden="true" />
             </a>
           </div>
         )}

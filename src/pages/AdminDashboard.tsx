@@ -160,13 +160,13 @@ const DarkRevenueChartCard: React.FC<{
   const labelEvery = count <= 8 ? 1 : count <= 16 ? 2 : 5;
 
   return (
-    <section className="bento-dark-card" aria-label="Série real do caixa">
+    <section className="bento-dark-card" aria-label="Evolução do caixa">
       <div className="bento-dark-head">
         <div className="bento-dark-title-row">
           <span className="bento-dark-icon" aria-hidden="true">
             <Wallet size={16} strokeWidth={2} />
           </span>
-          <h2 className="bento-dark-title">Série real do caixa</h2>
+          <h2 className="bento-dark-title">Evolução do caixa</h2>
         </div>
 
         <div className="bento-dark-seg" role="group" aria-label="Período do gráfico">
@@ -198,7 +198,7 @@ const DarkRevenueChartCard: React.FC<{
           <span className="bento-stat-pill is-blue" aria-hidden="true" />
           <div>
             <div className="bento-dark-stat-val">{formatCurrency(totals.avoided)}</div>
-            <div className="bento-dark-stat-lbl">No-show evitado ({depositProtectionRatePct}% Pix)</div>
+            <div className="bento-dark-stat-lbl">Faltas evitadas · {depositProtectionRatePct.toLocaleString("pt-BR")}% com Pix</div>
           </div>
         </div>
 
@@ -220,7 +220,7 @@ const DarkRevenueChartCard: React.FC<{
           viewBox={`0 0 ${svgW} ${svgH}`}
           className="bento-chart-svg"
           role="img"
-          aria-label="Barras de receita confirmada e no-show evitado por dia"
+          aria-label="Barras de receita confirmada e faltas evitadas por dia"
         >
           <defs>
             <pattern
@@ -265,7 +265,7 @@ const DarkRevenueChartCard: React.FC<{
                 role="button"
                 tabIndex={0}
                 className="bento-bar-group"
-                aria-label={`${pt.label}: confirmado ${formatCurrency(pt.confirmedCents)}, no-show evitado ${formatCurrency(pt.noShowAvoidedCents)}`}
+                aria-label={`${pt.label}: confirmado ${formatCurrency(pt.confirmedCents)}, faltas evitadas ${formatCurrency(pt.noShowAvoidedCents)}`}
                 onClick={() => setSelectedIndex(idx)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -393,6 +393,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const weekStrip = useMemo(() => buildWeekStrip(today?.date), [today?.date]);
   const avgTicket = 440;
   const savedPerYear = Math.round(noShowsPerMonth * avgTicket * 0.75 * 12);
+  // Mantém o valor completo legível mesmo com o menu aberto ou saldos maiores.
+  const moneySize = (cents: number) => {
+    const length = formatCurrency(cents).length;
+    return length > 15 ? "is-long-money" : length > 12 ? "is-wide-money" : "";
+  };
   const susChanges = (sus?.revokedCount || 0) + (sus?.priceChangesCount || 0);
   const funnelMax = useMemo(
     () => Math.max(1, ...funnel.map((f) => f.estimatedValueCents || 0)),
@@ -415,7 +420,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div>
           <h1 className="bento-title">Raio-X do dia</h1>
           <p className="bento-sub">
-            Quanto já está garantido no caixa hoje, onde há sangria e onde agir agora.
+            Acompanhe o caixa, os horários e os retornos pendentes.
           </p>
         </div>
 
@@ -443,37 +448,40 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               icon="shieldCheck"
               tone="azul"
               hero
-              label="Caixa garantido hoje"
+              label="Garantido hoje"
+              className={moneySize(today.guaranteedCents)}
               value={formatCurrency(today.guaranteedCents)}
               sub={`de ${formatCurrency(today.expectedRevenueCents)} previstos`}
               bar={today.expectedRevenueCents ? today.guaranteedCents / today.expectedRevenueCents : 0}
-              barLabel={`${kpis.depositProtectionRatePct}% com sinal Pix`}
+              barLabel={today.expectedRevenueCents ? `${Math.round(100 * today.guaranteedCents / today.expectedRevenueCents)}% do previsto` : "Sem previsão para hoje"}
               onClick={() => navigate(adminPathFor("agenda"))}
             />
             <ClinicStat
               icon="userMinus"
               tone="ambar"
-              label="Dinheiro em risco"
+              label="Valor em risco"
+              className={moneySize(kpis.moneyAtRiskCents)}
               value={formatCurrency(kpis.moneyAtRiskCents)}
-              sub={`Recuperado: ${formatCurrency(kpis.recoveredTotalCents)}`}
+              sub={`${formatCurrency(kpis.recoveredTotalCents)} recuperados`}
               badge={`${actions.length} ações`}
               onClick={() => navigate(adminPathFor("radar"))}
             />
             <ClinicStat
               icon="calendarCheck"
               tone="menta"
-              label="Falta evitada (30 dias)"
+              label="Faltas evitadas em 30 dias"
+              className={moneySize(kpis.noShowAvoidedCents)}
               value={formatCurrency(kpis.noShowAvoidedCents)}
-              sub={`Sinais Pix: ${formatCurrency(kpis.depositsPaid30dCents)}`}
+              sub={`${formatCurrency(kpis.depositsPaid30dCents)} em sinais Pix`}
               onClick={() => navigate(adminPathFor("financeiro"))}
             />
             <ClinicStat
               icon="hospital"
               tone="lilas"
-              label={`Mudanças na tabela SUS ${sus?.latestCompetencia ? formatCompetencia(sus.latestCompetencia) : ""}`}
-              value={formatNumberBr(susChanges)}
-              sub={`${sus?.revokedCount || 0} revogados · ${sus?.priceChangesCount || 0} reajustes`}
-              badge={`+${sus?.newCount || 0} novos`}
+              label={sus?.latestCompetencia ? `Tabela SUS · ${formatCompetencia(sus.latestCompetencia)}` : "Tabela SUS"}
+              value={sus?.latestCompetencia ? formatNumberBr(susChanges) : "—"}
+              sub={sus?.latestCompetencia ? `${sus.revokedCount || 0} revogados · ${sus.priceChangesCount || 0} reajustes` : "Consultar disponibilidade no Radar SUS"}
+              badge={sus?.latestCompetencia && `+${sus.newCount || 0} novos`}
               onClick={() => navigate(adminPathFor("sus"))}
             />
           </div>

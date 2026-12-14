@@ -107,7 +107,7 @@ export function createApp({
 
   // Healthcheck
   app.get("/api/health", (_req, res) => {
-    res.json({ ok: true, service: "helpclinic", time: new Date().toISOString() });
+    res.json({ ok: true, service: "helpvitae", time: new Date().toISOString() });
   });
 
   // Rotas de autenticacao e rotas publicas

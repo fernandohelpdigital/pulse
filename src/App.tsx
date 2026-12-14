@@ -13,7 +13,7 @@ import {
 import { navigate, useRoute } from "./lib/router";
 import { SPACES, accessesOf, professionalIdOf, readSpace, saveSpace, sectionAllowed, type Access } from "./lib/spaces";
 import { AdminShell, type AdminShellBadges } from "./components/AdminShell";
-import { AuthGate } from "./components/AuthGate";
+import { AuthGate, consumeDemoShortcut } from "./components/AuthGate";
 import { SessionLockOverlay } from "./components/SessionLockOverlay";
 import { PulsoLogo } from "./components/PulsoLogo";
 import { PrimeiroAcesso } from "./components/PrimeiroAcesso";
@@ -254,7 +254,7 @@ export const App: React.FC = () => {
             authenticated: false,
             user: null,
             needsSetup: false,
-            demoAvailable: true,
+            demoAvailable: false,
           });
         }
       })
@@ -328,6 +328,7 @@ export const App: React.FC = () => {
   );
 
   const handleLogout = useCallback(async () => {
+    consumeDemoShortcut();
     try {
       await api.auth.logout();
     } catch {
@@ -336,11 +337,13 @@ export const App: React.FC = () => {
     setSessionLocked(false);
     setAdminCtx(null);
     setOverview(null);
+    setNovidadesManual(false);
+    setPrimeiroAcesso(null);
     setAuth((prev) => ({
       authenticated: false,
       user: null,
       needsSetup: prev?.needsSetup ?? false,
-      demoAvailable: prev?.demoAvailable ?? true,
+      demoAvailable: prev?.demoAvailable ?? false,
     }));
   }, []);
 
@@ -417,7 +420,8 @@ export const App: React.FC = () => {
   if (sessionLocked) {
     return (
       <SessionLockOverlay
-        user={adminCtx?.user || auth.user}
+        user={auth.user}
+        onDemoRestart={handleAuthenticated}
         clinicName={adminCtx?.clinic?.name || auth.clinics?.[0]?.name}
         onUnlocked={() => {
           setSessionLocked(false);
@@ -442,7 +446,7 @@ export const App: React.FC = () => {
 
   // Novidades: tela própria, antes do painel. Quem nunca viu esta versão não vê o painel por trás.
   const uidNovidades = adminCtx?.user?.id || auth.user?.id || "";
-  const novidadesPendentes = Boolean(uidNovidades) && !novidadesVistas(uidNovidades) && novidadesPara(accesses).length > 0;
+  const novidadesPendentes = !auth.user.demoRole && Boolean(uidNovidades) && !novidadesVistas(uidNovidades) && novidadesPara(accesses).length > 0;
   const abrindo = (
     <div className="auth-stage" style={{ background: "#050a1c" }}>
       <span className="pulso-brand-mark">
@@ -469,6 +473,7 @@ export const App: React.FC = () => {
   return (
     <AdminShell
       section={route.section}
+      demo={Boolean(auth.user.demoRole)}
       user={adminCtx?.user || auth.user}
       clinic={adminCtx?.clinic || auth.clinics?.[0] || null}
       clinics={adminCtx?.clinics || auth.clinics || []}

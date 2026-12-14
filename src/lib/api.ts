@@ -99,7 +99,11 @@ export function formatTimeBr(isoStr: string | null | undefined): string {
 
 /* ================= TIPOS DE DOMINIO ================= */
 
+export const DEMO_ROLES = ["gestao", "recepcao", "enfermagem", "medico", "clinico", "cardiologia", "dentista", "fisioterapia"] as const;
+export type DemoRole = typeof DEMO_ROLES[number];
+
 export interface AuthUser {
+  demoRole?: DemoRole | null;
   id: string;
   name: string;
   email: string;
@@ -1733,7 +1737,7 @@ export const api = {
         }),
     },
     /** as: entrar como alguém da equipe demo (recepcao, enfermagem, medico). Sem as: a dona. */
-    demoLogin: (as?: "recepcao" | "enfermagem" | "medico" | "clinico" | "cardiologia" | "dentista" | "fisioterapia") =>
+    demoLogin: (as?: DemoRole) =>
       request<AuthMeResponse>("/api/auth/demo-login", {
         method: "POST",
         body: as ? { as } : {},

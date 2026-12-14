@@ -360,7 +360,7 @@ export function seedDatabase(db, { force = false, now = new Date(), withDemoUser
         "INSERT OR IGNORE INTO clinic_members (user_id, clinic_id, role, created_at) VALUES (?, ?, 'owner', ?)",
       );
       for (const c of clinics) memberInsert.run("usr_admin", c.id, nowIso);
-      if (process.env.PULSO_QUIET_SEED !== "1") console.log(`[pulso] Demo: ${DEMO_EMAIL} / ${senhaDemo} (so nesta instalacao)`);
+      if (process.env.PULSO_QUIET_SEED !== "1") console.log("[HelpVitae] Demonstração disponível em /admin?demo.");
     }
 
     const professionals = [

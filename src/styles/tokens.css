@@ -12,6 +12,8 @@
 }
 
 :root {
+  --verde-planos: #087345;
+  --verde-planos-hover: #075537;
   --azul-fundo-2: #123ad1;
   --azul-fundo-1: #1f56ff;
   --pulso-suave: #ffe8eb;

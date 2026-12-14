@@ -675,7 +675,7 @@ export function extractBdsiaPackage(exePath) {
   // Fatia somente o payload 7z embutido; NUNCA executa o binario .exe
   fs.writeFileSync(archivePath, buf.subarray(sigOffset));
 
-  const tarBin = process.platform === "win32" ? "tar.exe" : "tar";
+  const tarBin = process.platform === "win32" ? "tar.exe" : process.platform === "darwin" ? "tar" : "bsdtar";
   try {
     execFileSync(tarBin, ["-xf", archivePath, "-C", extractDir], {
       stdio: "pipe",
