@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Ban,
@@ -46,6 +46,11 @@ import {
   type ProfessionalItem,
   type ServiceItem,
 } from "../lib/api";
+import {
+  addDays, addMonths, agendaHours, agendaMatcher, getMonthGrid, getWeekDays,
+  MONTH_LONG, parseDateParts, parseTimeToMinutes,
+} from "../lib/agenda";
+import "../styles/agenda.css";
 import { navigate } from "../lib/router";
 
 interface AdminAgendaProps {
@@ -61,10 +66,7 @@ type ViewMode = "day" | "week" | "month";
 type QuickFilter = "all" | "pending_pix" | "risk" | "waiting";
 type DrawerMode = "create" | "block" | "detail" | null;
 
-const START_HOUR = 7;
-const END_HOUR = 20;
 const HOUR_HEIGHT = 112; // px por hora na grade do dia
-const HOURS = Array.from({ length: END_HOUR - START_HOUR + 1 }, (_, i) => START_HOUR + i);
 
 const WEEKDAY_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const WEEKDAY_LONG = [
@@ -125,49 +127,6 @@ function getSaoPauloNowMinutes(): number {
   }
 }
 
-function parseDateParts(dateStr: string): Date {
-  const [y, m, d] = dateStr.split("-").map(Number);
-  return new Date(Date.UTC(y || 2026, (m || 1) - 1, d || 1, 12, 0, 0));
-}
-
-function formatDateStrUtc(dt: Date): string {
-  const y = dt.getUTCFullYear();
-  const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
-  const d = String(dt.getUTCDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function addDays(dateStr: string, delta: number): string {
-  const dt = parseDateParts(dateStr);
-  dt.setUTCDate(dt.getUTCDate() + delta);
-  return formatDateStrUtc(dt);
-}
-
-function getWeekDays(anchorDateStr: string): string[] {
-  const dt = parseDateParts(anchorDateStr);
-  const dow = dt.getUTCDay(); // 0=Dom..6=Sab
-  const mondayOffset = dow === 0 ? -6 : 1 - dow;
-  const monday = addDays(anchorDateStr, mondayOffset);
-  return Array.from({ length: 6 }, (_, i) => addDays(monday, i)); // Seg a Sab
-}
-
-const MONTH_LONG = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-
-/** Grade do mês: 6 semanas de segunda a domingo, começando na semana do dia 1. */
-function getMonthGrid(anchorDateStr: string): string[] {
-  const first = `${anchorDateStr.slice(0, 7)}-01`;
-  const dt = parseDateParts(first);
-  const dow = dt.getUTCDay();
-  const start = addDays(first, dow === 0 ? -6 : 1 - dow);
-  return Array.from({ length: 42 }, (_, i) => addDays(start, i));
-}
-
-function addMonths(dateStr: string, delta: number): string {
-  const [y, m] = dateStr.split("-").map(Number);
-  const d = new Date(Date.UTC(y, m - 1 + delta, 1));
-  return formatDateStrUtc(d);
-}
-
 function formatDayHeadline(dateStr: string, todayStr: string): string {
   const dt = parseDateParts(dateStr);
   const dow = WEEKDAY_LONG[dt.getUTCDay()] || "";
@@ -191,14 +150,6 @@ function formatDayChip(dateStr: string): { dow: string; day: string; month: stri
     day: String(dt.getUTCDate()).padStart(2, "0"),
     month: MONTH_SHORT[dt.getUTCMonth()] || "",
   };
-}
-
-function parseTimeToMinutes(timeStr: string): number {
-  const [h, m] = String(timeStr || "08:00")
-    .slice(0, 5)
-    .split(":")
-    .map(Number);
-  return (Number.isFinite(h) ? h : 8) * 60 + (Number.isFinite(m) ? m : 0);
 }
 
 function minutesSinceIso(isoStr: string | null): string {
@@ -249,7 +200,11 @@ const BLOCK_PRESETS = [
 ];
 
 export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, initialProfessionalId, consultorio = false }) => {
-  const todayStr = useMemo(() => getSaoPauloTodayStr(), []);
+  const [todayStr, setTodayStr] = useState(getSaoPauloTodayStr);
+  const [showQueue, setShowQueue] = useState(false);
+  const [queueQuery, setQueueQuery] = useState("");
+  const drawerRef = useRef<HTMLDialogElement>(null);
+  const activeRequest = useRef<AbortController | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>("day");
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
   const [selectedProfId, setSelectedProfId] = useState<string>(initialProfessionalId || "all");
@@ -326,9 +281,20 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  // Atualiza linha de hora atual a cada 60s
+  const drawerOpen = Boolean(drawerMode);
   useEffect(() => {
-    const id = window.setInterval(() => setNowMinutes(getSaoPauloNowMinutes()), 60000);
+    const dialog = drawerRef.current;
+    if (!drawerOpen || !dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [drawerOpen]);
+
+  // Atualiza a data da sala mesmo se a recepção deixar a agenda aberta à noite.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setNowMinutes(getSaoPauloNowMinutes());
+      setTodayStr(getSaoPauloTodayStr());
+    }, 60000);
     return () => window.clearInterval(id);
   }, []);
 
@@ -337,6 +303,10 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
 
   const loadAgenda = useCallback(
     async (silent = false) => {
+      activeRequest.current?.abort();
+      const controller = new AbortController();
+      activeRequest.current = controller;
+      const { signal } = controller;
       if (silent) {
         setRefreshing(true);
       } else {
@@ -351,13 +321,17 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
               ? { from: monthGrid[0], to: monthGrid[monthGrid.length - 1] }
               : { from: weekDays[0], to: weekDays[weekDays.length - 1] };
 
+        const includesToday = rangeQuery.date !== undefined
+          ? rangeQuery.date === todayStr
+          : rangeQuery.from <= todayStr && todayStr <= rangeQuery.to;
         const [mainRes, todayRes] = await Promise.all([
-          api.admin.listAppointments(rangeQuery),
-          viewMode === "day" && selectedDate === todayStr
+          api.admin.listAppointments(rangeQuery, signal),
+          includesToday
             ? Promise.resolve(null)
-            : api.admin.listAppointments({ date: todayStr }),
+            : api.admin.listAppointments({ date: todayStr }, signal),
         ]);
 
+        if (signal.aborted) return;
         setAgendaData(mainRes);
         const todayItems = todayRes ? todayRes.appointments : mainRes.appointments;
         setTodayQueue(todayItems.filter((a) => a.date === todayStr && a.kind !== "block"));
@@ -368,8 +342,10 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
           return allItems.find((a) => a.id === prev.id) || prev;
         });
       } catch (err) {
-        setErrorMsg(err instanceof Error ? err.message : "Erro ao carregar a agenda.");
+        if (!signal.aborted) setErrorMsg(err instanceof Error ? err.message : "Erro ao carregar a agenda.");
       } finally {
+        if (signal.aborted) return;
+        activeRequest.current = null;
         setLoading(false);
         setRefreshing(false);
       }
@@ -377,16 +353,26 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
     [viewMode, selectedDate, weekDays, monthGrid, todayStr],
   );
 
+  // Uma ação iniciada em outra data pode terminar depois da navegação.
+  const reloadCurrent = useRef(loadAgenda);
   useEffect(() => {
+    reloadCurrent.current = loadAgenda;
+    setAgendaData(null);
     void loadAgenda(false);
+    return () => activeRequest.current?.abort();
   }, [loadAgenda, ctx.clinic.id]);
 
   // Auto-refresh silencioso a cada 45s para manter Sala de Espera viva
   useEffect(() => {
-    const id = window.setInterval(() => {
-      void loadAgenda(true);
-    }, 45000);
-    return () => window.clearInterval(id);
+    const refresh = () => {
+      if (!document.hidden && !activeRequest.current) void loadAgenda(true);
+    };
+    const id = window.setInterval(refresh, 45000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [loadAgenda]);
 
   const loadPatientsForPicker = useCallback(async () => {
@@ -417,70 +403,66 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
 
   const rawAppointments = useMemo(() => agendaData?.appointments || [], [agendaData]);
 
+  const filteringSlots = Boolean(searchQuery.trim() || quickFilter !== "all");
+  const matchesFilters = filteringSlots || selectedProfId !== (initialProfessionalId || "all");
+  const clearFilters = () => {
+    setQuickFilter("all");
+    setSearchQuery("");
+    setSelectedProfId(initialProfessionalId || "all");
+  };
+
+  const searched = useMemo(() => {
+    const matches = agendaMatcher(searchQuery);
+    return rawAppointments.filter(a =>
+      (selectedProfId === "all" || a.professionalId === selectedProfId) &&
+      matches([a.patient?.name, a.title, a.service?.name, a.professional?.name, a.notes, a.time], a.patient?.phone)
+    );
+  }, [rawAppointments, selectedProfId, searchQuery]);
+
   const filteredAppointments = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return rawAppointments.filter((a) => {
-      if (selectedProfId !== "all" && a.professionalId !== selectedProfId) return false;
-      if (quickFilter === "pending_pix") {
-        if (
-          a.kind === "block" ||
-          a.status === "cancelled" ||
-          a.depositCents <= 0 ||
-          a.depositStatus !== "pending"
-        ) {
-          return false;
-        }
-      } else if (quickFilter === "risk") {
-        if (!isNoShowRisk(a)) return false;
-      } else if (quickFilter === "waiting") {
-        if (!["waiting", "called", "in_progress"].includes(a.status)) return false;
-      }
-      if (q) {
-        const hay = [
-          a.patient?.name,
-          a.patient?.phone,
-          a.title,
-          a.service?.name,
-          a.professional?.name,
-          a.notes,
-        ]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [rawAppointments, selectedProfId, quickFilter, searchQuery]);
+    switch (quickFilter) {
+      case "pending_pix":
+        return searched.filter(a => a.kind !== "block" && a.status !== "cancelled" &&
+          a.depositCents > 0 && a.depositStatus === "pending");
+      case "risk": return searched.filter(isNoShowRisk);
+      case "waiting": return searched.filter(a => ["waiting", "called", "in_progress"].includes(a.status));
+      default: return searched;
+    }
+  }, [searched, quickFilter]);
+
+  const byDay = useMemo(() => {
+    const groups = new Map<string, AppointmentItem[]>();
+    for (const item of filteredAppointments) {
+      const day = groups.get(item.date);
+      if (day) day.push(item);
+      else groups.set(item.date, [item]);
+    }
+    return groups;
+  }, [filteredAppointments]);
+  const hours = useMemo(() => agendaHours(byDay.get(selectedDate) ?? []), [byDay, selectedDate]);
 
   const metrics = useMemo(() => {
-    const active = rawAppointments.filter(
-      (a) => a.kind !== "block" && a.status !== "cancelled",
-    );
-    const pixPaidCents = active
-      .filter((a) => a.depositStatus === "paid")
-      .reduce((acc, a) => acc + (a.depositCents || 0), 0);
-    const pixPendingItems = active.filter(
-      (a) => a.depositCents > 0 && a.depositStatus === "pending",
-    );
-    const pixPendingCents = pixPendingItems.reduce((acc, a) => acc + (a.depositCents || 0), 0);
-    const riskItems = active.filter(isNoShowRisk);
-    const protectedCount = active.filter(
-      (a) =>
-        a.depositStatus === "paid" ||
-        ["waiting", "called", "in_progress", "completed"].includes(a.status),
-    ).length;
-    const shieldPct = active.length > 0 ? Math.round((protectedCount / active.length) * 100) : 100;
+    const active = searched.filter(a => a.kind !== "block" && a.status !== "cancelled" &&
+      (viewMode !== "month" || a.date.startsWith(selectedDate.slice(0, 7))));
+    const paid = active.filter(a => a.depositStatus === "paid");
+    const pending = active.filter(a => a.depositCents > 0 && a.depositStatus === "pending");
     return {
       totalActive: active.length,
-      pixPaidCents,
-      pixPendingCount: pixPendingItems.length,
-      pixPendingCents,
-      riskCount: riskItems.length,
-      shieldPct,
-      blocksCount: rawAppointments.filter((a) => a.kind === "block").length,
+      pixPaidCents: paid.reduce((sum, a) => sum + a.depositCents, 0),
+      pixPendingCents: pending.reduce((sum, a) => sum + a.depositCents, 0),
+      pixPendingCount: pending.length,
+      riskCount: active.filter(isNoShowRisk).length,
     };
-  }, [rawAppointments]);
+  }, [searched, selectedDate, viewMode]);
+
+  const quickFilters: { id: QuickFilter; label: string }[] = [
+    { id: "all", label: "Todos" },
+    ...(!consultorio ? [
+      { id: "risk" as const, label: "Risco (" + metrics.riskCount + ")" },
+      { id: "pending_pix" as const, label: "Pix pendente (" + metrics.pixPendingCount + ")" },
+    ] : []),
+    { id: "waiting", label: "Na clínica" },
+  ];
 
   const waitingRoom = useMemo(() => {
     const activeToday = todayQueue
@@ -496,7 +478,10 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
       (a) => a.status === "confirmed" || a.status === "scheduled",
     );
 
-    const ordered = [...called, ...waiting, ...inProgress, ...upcoming.slice(0, 4)];
+    const matches = agendaMatcher(queueQuery);
+    const ordered = [...called, ...waiting, ...inProgress, ...upcoming].filter(a =>
+      matches([a.patient?.name, a.service?.name, a.professional?.name, a.time], a.patient?.phone)
+    );
     return {
       ordered,
       calledCount: called.length,
@@ -504,7 +489,7 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
       inProgressCount: inProgress.length,
       upcomingCount: upcoming.length,
     };
-  }, [todayQueue, consultorio, selectedProfId]);
+  }, [todayQueue, consultorio, selectedProfId, queueQuery]);
 
   /* ================= ACOES 1-CLIQUE NA API ================= */
 
@@ -539,7 +524,7 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
         msg = `Status atualizado para ${label}.`;
       }
       showToast("ok", msg);
-      await loadAgenda(true);
+      await reloadCurrent.current(true);
       onRefreshGlobal();
     } catch (err) {
       showToast("erro", err instanceof Error ? err.message : "Não foi possível atualizar o horário.");
@@ -558,7 +543,7 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
       );
       setDrawerMode(null);
       setActiveAppointment(null);
-      await loadAgenda(true);
+      await reloadCurrent.current(true);
       onRefreshGlobal();
     } catch (err) {
       showToast("erro", err instanceof Error ? err.message : "Falha ao remover item.");
@@ -596,7 +581,7 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
 
     setFormKind(mode === "block" ? "block" : "fit_in");
     setFormProfId(defaultProf);
-    setFormDate(prefill?.date || selectedDate);
+    setFormDate(prefill?.date || (showQueue ? todayStr : selectedDate));
     setFormTime(prefill?.time || "09:00");
     setFormAllowOverlap(false);
     setFormNotes("");
@@ -710,7 +695,7 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
       }
 
       const res = await api.admin.createAppointment(payload);
-      await loadAgenda(true);
+      await reloadCurrent.current(true);
       onRefreshGlobal();
 
       if (isBlock) {
@@ -750,7 +735,7 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
       setActiveAppointment(res.appointment);
       setEditingSlot(false);
       showToast("ok", "Horário reagendado com sucesso.");
-      await loadAgenda(true);
+      await reloadCurrent.current(true);
       onRefreshGlobal();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Não foi possível reagendar.");
@@ -760,24 +745,16 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
   };
 
   const filteredPatientsPicker = useMemo(() => {
-    const q = patientSearch.trim().toLowerCase();
-    if (!q) return patientsCache.slice(0, 12);
-    return patientsCache
-      .filter(
-        (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.phone.toLowerCase().includes(q) ||
-          (p.email || "").toLowerCase().includes(q),
-      )
-      .slice(0, 12);
+    const matches = agendaMatcher(patientSearch);
+    return patientsCache.filter(p => matches([p.name, p.email], p.phone)).slice(0, 12);
   }, [patientsCache, patientSearch]);
 
   const nowLineTopPx = useMemo(() => {
-    const min = START_HOUR * 60;
-    const max = (END_HOUR + 1) * 60;
+    const min = hours[0] * 60;
+    const max = (hours[0] + hours.length) * 60;
     if (nowMinutes < min || nowMinutes > max) return null;
     return ((nowMinutes - min) / 60) * HOUR_HEIGHT;
-  }, [nowMinutes]);
+  }, [nowMinutes, hours]);
 
   /**
    * Consultas que se cruzam no horário ficam lado a lado (faixas), nunca uma por cima da outra.
@@ -785,6 +762,7 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
    */
   const lanesByAppt = useMemo(() => {
     const out = new Map<string, { lane: number; lanes: number }>();
+    if (viewMode !== "day") return out;
     const minVisual = (52 / HOUR_HEIGHT) * 60;
     const byCol = new Map<string, AppointmentItem[]>();
     for (const a of filteredAppointments) {
@@ -822,7 +800,7 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
       if (cluster.length) flush();
     }
     return out;
-  }, [filteredAppointments]);
+  }, [filteredAppointments, viewMode]);
 
   const maxLanesFor = (profId: string) => {
     let m = 1;
@@ -832,8 +810,7 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
 
   const computeCardStyle = (appt: AppointmentItem): React.CSSProperties => {
     const startMin = parseTimeToMinutes(appt.time);
-    const clampedStart = Math.max(START_HOUR * 60, startMin);
-    const topPx = ((clampedStart - START_HOUR * 60) / 60) * HOUR_HEIGHT;
+    const topPx = ((startMin - hours[0] * 60) / 60) * HOUR_HEIGHT;
     const heightPx = Math.max(48, (Math.max(20, appt.durationMin) / 60) * HOUR_HEIGHT - 4);
     const ln = lanesByAppt.get(appt.id);
     if (ln && ln.lanes > 1) {
@@ -851,6 +828,12 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
     };
   };
 
+  const periodTitle = viewMode === "day"
+    ? formatDayHeadline(selectedDate, todayStr)
+    : viewMode === "month"
+      ? MONTH_LONG[Number(selectedDate.slice(5, 7)) - 1] + " de " + selectedDate.slice(0, 4)
+      : "Semana de " + formatDateBr(weekDays[0]).slice(0, 5) + " a " + formatDateBr(weekDays[6]).slice(0, 5);
+
   const handleStepDate = (direction: -1 | 1) => {
     setSelectedDate((prev) => (viewMode === "month" ? addMonths(prev, direction) : addDays(prev, viewMode === "day" ? direction : direction * 7)));
   };
@@ -862,37 +845,18 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
       {/* Cabecalho enxuto + acoes de comando */}
       <header className="ag-header">
         <div className="ag-header-left">
-          <span className="eyebrow">{consultorio ? (initialProfessionalId ? "Consultório · Minha agenda" : "Agenda do dia") : "Operação diária · Agenda Blindada"}</span>
-          <h1 className="page-title">
-            {viewMode === "day"
-              ? formatDayHeadline(selectedDate, todayStr)
-              : viewMode === "month"
-                ? `${MONTH_LONG[Number(selectedDate.slice(5, 7)) - 1]} de ${selectedDate.slice(0, 4)}`
-                : `Semana · ${formatDateBr(weekDays[0]).slice(0, 5)} a ${formatDateBr(weekDays[weekDays.length - 1]).slice(0, 5)}`}
-          </h1>
-          {consultorio ? (
-            <p className="ag-subline">
-              <span className="mono">{metrics.totalActive}</span> atendimento(s) ·{" "}
-              <span className="mono">{waitingRoom.waitingCount}</span> na recepção ·{" "}
-              <span className="mono">{waitingRoom.inProgressCount}</span> em consulta
-            </p>
-          ) : (
+          <h1 className="page-title">{showQueue ? "Sala de espera de hoje" : periodTitle}</h1>
           <p className="ag-subline">
-            <span className="mono">{metrics.totalActive}</span> atendimento(s) ·{" "}
-            <strong className="ag-ok-txt mono">{metrics.shieldPct}% blindados</strong> (
-            <span className="mono">{formatCurrency(metrics.pixPaidCents)}</span> em sinal Pix)
-            {metrics.riskCount > 0 && (
+            {showQueue ? formatDayHeadline(todayStr, todayStr) : loading ? "Atualizando horários…" : !agendaData ? "Agenda indisponível" : (
               <>
-                {" "}
-                ·{" "}
-                <span className="ag-risk-txt">
-                  <strong className="mono">{metrics.riskCount}</strong> em risco de falta (
-                  <span className="mono">{formatCurrency(metrics.pixPendingCents)}</span> pendente)
-                </span>
+                <strong>{metrics.totalActive} {metrics.totalActive === 1 ? "atendimento" : "atendimentos"}</strong>
+                {!consultorio && <>
+                  <span>{formatCurrency(metrics.pixPaidCents)} em sinais pagos</span>
+                  {metrics.pixPendingCount > 0 && <span>{formatCurrency(metrics.pixPendingCents)} em aberto</span>}
+                </>}
               </>
             )}
           </p>
-          )}
         </div>
 
         <div className="ag-header-actions">
@@ -901,7 +865,8 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
             href={tvUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-secondary ag-btn-h44"
+            className="btn-secondary ag-btn-h44 ag-tv"
+            aria-label="Modo TV"
           >
             <Tv size={16} strokeWidth={1.9} />
             <span>Modo TV</span>
@@ -912,20 +877,22 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
           <button
             type="button"
             className="btn-secondary ag-btn-h44"
+            aria-label="Bloquear horário"
             onClick={() => openCreateDrawer("block")}
           >
             <Lock size={16} strokeWidth={1.9} />
-            <span>Bloquear horário</span>
+            <span>Bloquear<span className="ag-action-detail"> horário</span></span>
           </button>
           )}
           {!consultorio && (
           <button
             type="button"
-            className="btn-primary ag-btn-h44"
+            className="btn-primary ag-btn-h44 ag-new"
+            aria-label="Novo encaixe"
             onClick={() => openCreateDrawer("create")}
           >
             <Plus size={16} strokeWidth={2.1} />
-            <span>Novo encaixe</span>
+            <span><span className="ag-action-detail">Novo </span>encaixe</span>
           </button>
           )}
           {consultorio && (
@@ -962,17 +929,34 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
         </div>
       )}
 
-      {/* ================= FAIXA DE SALA DE ESPERA AO VIVO ================= */}
+      <div className="ag-switch" role="group" aria-label="Área da agenda">
+        <button type="button" onClick={() => { setShowQueue(false); setQueueQuery(""); }} aria-pressed={!showQueue}>
+          <CalendarClock size={17} aria-hidden="true" /> Horários
+        </button>
+        <button type="button" onClick={() => setShowQueue(true)} aria-pressed={showQueue}>
+          <UserCheck size={17} aria-hidden="true" /> Sala de espera
+          <span className="ag-queue-count" aria-label={waitingRoom.waitingCount + " aguardando"}>
+            {waitingRoom.waitingCount}
+          </span>
+        </button>
+        <button type="button" className="ag-update" aria-label="Atualizar agenda" title="Atualizar agenda"
+          disabled={loading || refreshing} onClick={() => void loadAgenda(true)}>
+          <RefreshCw size={16} aria-hidden="true" className={refreshing ? "ag-spin" : ""} />
+          <span>Atualizar</span>
+        </button>
+      </div>
+
+      {showQueue ? (
       <section className="panel ag-waiting-panel" aria-label="Sala de espera ao vivo">
         <div className="ag-waiting-head">
           <div className="ag-waiting-title-group">
             <span className="ag-live-dot" aria-hidden="true" />
             <div>
-              <h2 className="ag-waiting-title">{consultorio ? "Na clínica agora" : "Sala de Espera ao vivo"}</h2>
+              <h2 className="ag-waiting-title">Na clínica agora</h2>
               <p className="ag-waiting-meta">
                 {!consultorio && (
                   <>
-                    <span className="mono">{waitingRoom.calledCount}</span> chamado(s) na TV ·{" "}
+                    <span className="mono">{waitingRoom.calledCount}</span> na chamada da TV ·{" "}
                   </>
                 )}
                 <span className="mono">{waitingRoom.waitingCount}</span> aguardando ·{" "}
@@ -982,24 +966,21 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
             </div>
           </div>
 
-          <button
-            type="button"
-            className="btn-ghost ag-refresh-btn"
-            onClick={() => void loadAgenda(true)}
-            disabled={refreshing}
-          >
-            <RefreshCw size={15} strokeWidth={1.9} className={refreshing ? "ag-spin" : ""} />
-            <span>{refreshing ? "Atualizando" : "Atualizar"}</span>
-          </button>
+          <div className="ag-search-wrap">
+            <Search size={16} className="ag-search-icon" aria-hidden="true" />
+            <input type="search" className="ag-search-input" aria-label="Buscar na sala de espera"
+              placeholder="Buscar na fila de hoje" value={queueQuery} onChange={e => setQueueQuery(e.target.value)} />
+          </div>
         </div>
 
-        {waitingRoom.ordered.length === 0 ? (
+        {loading ? <p role="status">Atualizando a fila…</p> : !agendaData ? (
+          <p>Não foi possível consultar a fila. Tente atualizar a agenda.</p>
+        ) : waitingRoom.ordered.length === 0 ? (
           <div className="ag-waiting-empty">
             <Clock size={18} strokeWidth={1.8} />
             <span>
-              {consultorio
-                ? "Nenhum paciente aguardando agora."
-                : "Nenhum paciente aguardando agora. Clique em qualquer horário livre abaixo para encaixar."}
+              {queueQuery.trim() ? "Nenhum paciente corresponde à busca." : "Nenhum paciente na fila de hoje."}
+              {queueQuery.trim() && <button type="button" className="ag-reset" onClick={() => setQueueQuery("")}>Limpar busca</button>}
             </span>
           </div>
         ) : (
@@ -1170,7 +1151,9 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
         )}
       </section>
 
-      {/* ================= BARRA DE CONTROLE DA GRADE ================= */}
+      ) : (
+      <>
+      {/* Controles e horários do período selecionado */}
       <section className="ag-toolbar" aria-label="Controles da agenda">
         <div className="ag-toolbar-group">
           <div className="ag-nav-cluster">
@@ -1209,11 +1192,10 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
             aria-label="Escolher data da agenda"
           />
 
-          <div className="ag-segmented" role="tablist" aria-label="Modo de visualização">
+          <div className="ag-segmented" role="group" aria-label="Modo de visualização">
             <button
               type="button"
-              role="tab"
-              aria-selected={viewMode === "day"}
+              aria-pressed={viewMode === "day"}
               className={`ag-seg-btn ${viewMode === "day" ? "is-active" : ""}`}
               onClick={() => setViewMode("day")}
             >
@@ -1221,8 +1203,7 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
             </button>
             <button
               type="button"
-              role="tab"
-              aria-selected={viewMode === "week"}
+              aria-pressed={viewMode === "week"}
               className={`ag-seg-btn ${viewMode === "week" ? "is-active" : ""}`}
               onClick={() => setViewMode("week")}
             >
@@ -1230,8 +1211,7 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
             </button>
             <button
               type="button"
-              role="tab"
-              aria-selected={viewMode === "month"}
+              aria-pressed={viewMode === "month"}
               className={`ag-seg-btn ${viewMode === "month" ? "is-active" : ""}`}
               onClick={() => setViewMode("month")}
             >
@@ -1246,7 +1226,8 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
             <input
               type="search"
               className="ag-search-input"
-              placeholder="Buscar paciente ou procedimento..."
+              aria-label="Buscar na agenda"
+              placeholder="Nome, telefone ou hora"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -1258,7 +1239,7 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
             onChange={(e) => setSelectedProfId(e.target.value)}
             aria-label="Filtrar por profissional"
           >
-            <option value="all">Todos os profissionais ({professionals.length})</option>
+            <option value="all">Toda a equipe ({professionals.length})</option>
             {professionals.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -1266,20 +1247,24 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
             ))}
           </select>
 
+          <select
+            className="ag-select ag-quick-select"
+            value={quickFilter}
+            onChange={e => setQuickFilter(e.target.value as QuickFilter)}
+            aria-label="Filtrar horários"
+          >
+            {quickFilters.map(chip => (
+              <option key={chip.id} value={chip.id}>{chip.id === "all" ? "Todos os horários" : chip.label}</option>
+            ))}
+          </select>
           <div className="ag-filter-chips">
-            {[
-              { id: "all", label: "Todos" },
-              { id: "risk", label: `Risco (${metrics.riskCount})` },
-              { id: "pending_pix", label: `Pix pendente (${metrics.pixPendingCount})` },
-              { id: "waiting", label: "Na clínica" },
-            ]
-              .filter((chip) => !consultorio || chip.id === "all" || chip.id === "waiting")
-              .map((chip) => (
+            {quickFilters.map((chip) => (
               <button
                 key={chip.id}
                 type="button"
                 className={`ag-chip ${quickFilter === chip.id ? "is-active" : ""}`}
-                onClick={() => setQuickFilter(chip.id as QuickFilter)}
+                aria-pressed={quickFilter === chip.id}
+                onClick={() => setQuickFilter(chip.id)}
               >
                 {chip.label}
               </button>
@@ -1288,12 +1273,25 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
         </div>
       </section>
 
-      {/* ================= ESTRUTURA DOMINANTE: GRADE HORARIA DIA / SEMANA ================= */}
-      {loading && !agendaData ? (
+      {matchesFilters && !loading && agendaData && (
+        <div className="ag-results">
+          <span role="status">{filteredAppointments.length === 1 ? "1 horário encontrado" : filteredAppointments.length + " horários encontrados"}</span>
+          <button type="button" className="ag-reset" onClick={clearFilters}><X size={15} aria-hidden="true" /> Limpar filtros</button>
+        </div>
+      )}
+      {loading ? (
         <div className="panel ag-loading-state">
           <CalendarClock size={22} strokeWidth={1.8} />
           <p className="panel-title">Carregando grade de horários...</p>
           <p className="panel-sub">Sincronizando profissionais, sinais Pix e sala de espera.</p>
+        </div>
+      ) : !agendaData ? (
+        <button type="button" className="btn btn-secondary" onClick={() => void loadAgenda()}>Tentar novamente</button>
+      ) : filteringSlots && !filteredAppointments.length ? (
+        <div className="panel ag-empty-grid">
+          <Search size={22} aria-hidden="true" />
+          <strong>Nenhum horário corresponde aos filtros.</strong>
+          <span>Confira o nome, o telefone ou o período selecionado.</span>
         </div>
       ) : viewMode === "day" ? (
         <section className="panel ag-grid-shell" aria-label="Grade horária do dia por profissional">
@@ -1329,7 +1327,7 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
                         </div>
                         <div className="ag-prof-meta">
                           <span>{prof.roomName || prof.role || prof.specialty || "Consultório"}</span>
-                          {profAppts.length > 0 && (
+                          {!consultorio && profAppts.length > 0 && (
                             <span className="ag-prof-shield mono">
                               {paidCount}/{profAppts.length} Pix
                             </span>
@@ -1341,9 +1339,9 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
 
                   <div
                     className="ag-time-rail"
-                    style={{ height: `${HOURS.length * HOUR_HEIGHT}px` }}
+                    style={{ height: `${hours.length * HOUR_HEIGHT}px` }}
                   >
-                    {HOURS.map((h) => (
+                    {hours.map((h) => (
                       <div key={h} className="ag-time-tick" style={{ height: `${HOUR_HEIGHT}px` }}>
                         <span className="mono">{String(h).padStart(2, "0")}:00</span>
                       </div>
@@ -1359,9 +1357,9 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
                       <div
                         key={prof.id}
                         className="ag-prof-col"
-                        style={{ height: `${HOURS.length * HOUR_HEIGHT}px` }}
+                        style={{ height: `${hours.length * HOUR_HEIGHT}px` }}
                       >
-                        {HOURS.map((h) => {
+                        {hours.map((h) => {
                           const slotTime = `${String(h).padStart(2, "0")}:00`;
                           return (
                             <button
@@ -1477,7 +1475,7 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
                 {filteredAppointments.filter((a) => a.date === selectedDate).length === 0 ? (
                   <div className="ag-empty-grid">
                     <Calendar size={20} />
-                    <p>Nenhum horário encontrado para este dia com os filtros atuais.</p>
+                    <p>Nenhum horário agendado para este dia.</p>
 {!consultorio && (
                     <button
                       type="button"
@@ -1531,7 +1529,7 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
                                     {formatCurrency(appt.depositCents)})
                                   </span>
                                 )}
-                                {risk && <span className="ag-flag is-erro">Risco no-show</span>}
+                                {!consultorio && risk && <span className="ag-flag is-erro">Risco de falta</span>}
                               </div>
                             )}
                           </div>
@@ -1555,9 +1553,7 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
             {monthGrid.map((dayStr) => {
               const inMonth = dayStr.slice(0, 7) === selectedDate.slice(0, 7);
               const isToday = dayStr === todayStr;
-              const dayAppts = filteredAppointments
-                .filter((a) => a.date === dayStr && a.kind !== "block" && a.status !== "cancelled")
-                .sort((a, b) => a.time.localeCompare(b.time));
+              const dayAppts = (byDay.get(dayStr) ?? []).filter(a => a.kind !== "block" && a.status !== "cancelled");
               const busyPct = Math.min(100, Math.round((dayAppts.length / Math.max(1, visibleProfessionals.length * 10)) * 100));
               return (
                 <button
@@ -1593,12 +1589,12 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
           </div>
         </section>
       ) : (
-        /* ================= VISAO SEMANA (SEG A SAB) ================= */
+        /* ================= VISAO SEMANA (SEG A DOM) ================= */
         <section className="panel ag-week-shell" aria-label="Grade semanal de agendamentos">
           <div className="ag-week-grid">
             {weekDays.map((dayStr) => {
               const chip = formatDayChip(dayStr);
-              const dayAppts = filteredAppointments.filter((a) => a.date === dayStr);
+              const dayAppts = byDay.get(dayStr) ?? [];
               const activeDay = dayAppts.filter(
                 (a) => a.kind !== "block" && a.status !== "cancelled",
               );
@@ -1632,7 +1628,7 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
 
                   <div className="ag-week-items">
                     {dayAppts.length === 0 ? (
-                      <p className="ag-week-free">{consultorio ? "Sem consultas" : "Dia livre"}</p>
+                      <p className="ag-week-free">{filteringSlots ? "Sem resultados" : consultorio ? "Sem consultas" : "Dia livre"}</p>
                     ) : (
                       dayAppts.map((appt) => {
                         const isBlock = appt.kind === "block" || appt.status === "blocked";
@@ -1684,11 +1680,15 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
         </section>
       )}
 
+      </>
+      )}
+
       {/* ================= GAVETA LATERAL (CRIAR / BLOQUEAR / DETALHES) ================= */}
       {drawerMode && (
-        <div
+        <dialog
+          ref={drawerRef}
+          onCancel={() => setDrawerMode(null)}
           className="ag-drawer-backdrop"
-          role="dialog"
           aria-modal="true"
           aria-label={
             drawerMode === "create"
@@ -1701,7 +1701,8 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
           <button
             type="button"
             className="ag-drawer-scrim"
-            aria-label="Fechar gaveta"
+            tabIndex={-1}
+            aria-label="Fechar detalhes"
             onClick={() => setDrawerMode(null)}
           />
           <aside className="ag-drawer">
@@ -2294,7 +2295,7 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
                                         const r = await api.gestao.setPayer(appt.id, contractId);
                                         setActiveAppointment({ ...appt, contractId: r.contractId });
                                         setToast({ kind: "ok", text: `Pago por: ${r.payerName}.` });
-                                        void loadAgenda(true);
+                                        void reloadCurrent.current(true);
                                       } catch (err) {
                                         setToast({ kind: "erro", text: err instanceof ApiError ? err.message : "Não foi possível mudar quem paga." });
                                       } finally {
@@ -2382,7 +2383,7 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
 
                       {!isBlock && !consultorio && (
                         <div className="ag-detail-section">
-                          <span className="eyebrow">Fluxo de atendimento (1 clique)</span>
+                          <span className="eyebrow">Ações do atendimento</span>
                           <div className="ag-action-grid">
                             {appt.status !== "waiting" &&
                               appt.status !== "called" &&
@@ -2463,7 +2464,7 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
                                   onClick={() => void runTransition(appt, "no_show")}
                                 >
                                   <UserX size={16} />
-                                  <span>Marcar Falta (No-Show)</span>
+                                  <span>Marcar falta</span>
                                 </button>
                               )}
 
@@ -2654,7 +2655,7 @@ export const AdminAgenda: React.FC<AdminAgendaProps> = ({ ctx, onRefreshGlobal, 
               </div>
             )}
           </aside>
-        </div>
+        </dialog>
       )}
     </div>
   );

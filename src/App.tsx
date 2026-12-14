@@ -522,6 +522,7 @@ export const App: React.FC = () => {
           )}
           {route.section === "agenda" && (
             <AdminAgenda
+              key={`${adminCtx.clinic.id}:${space}`}
               ctx={adminCtx}
               onRefreshGlobal={refreshActive}
               initialProfessionalId={space === "profissional" ? professionalIdOf(adminCtx.clinics, adminCtx.clinic?.id) : null}

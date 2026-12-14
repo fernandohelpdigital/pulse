@@ -15,6 +15,7 @@
     "start": "node server/index.mjs",
     "demo": "node server/index.mjs --demo",
     "sus:preparar": "node scripts/preparar-sus.mjs",
+    "test:agenda": "node --experimental-strip-types --test scripts/agenda.test.mjs",
     "test": "node scripts/run-tests.mjs"
   },
   "dependencies": {
