@@ -10,7 +10,7 @@
  * Nunca imprime chave nem segredo. O segredo do webhook (whsec_...) só existe na criação
  * do endpoint e vai direto para o arquivo de --secret-out (permissão 600).
  */
-import { writeFileSync } from "node:fs";
+import { closeSync, openSync, writeFileSync } from "node:fs";
 import { EXTRA_PROFISSIONAL_MENSAL, PLANOS, STRIPE_API_VERSION, lookupKey, stripeApi, stripeModo, valorAnual } from "../server/billing.mjs";
 
 function arg(name) {
@@ -33,6 +33,7 @@ const itens = [
   { id: "extra_prof", nome: "HelpVitae profissional adicional", desc: "Cada profissional além do limite do plano", mensal: EXTRA_PROFISSIONAL_MENSAL },
 ];
 
+const produtoDoItem = new Map();
 for (const item of itens) {
   for (const intervalo of ["mes", "ano"]) {
     const key = lookupKey(item.id, intervalo);
@@ -47,12 +48,22 @@ for (const item of itens) {
       console.log(`criaria ${key}  R$ ${(valor / 100).toFixed(2)}`);
       continue;
     }
-    // Produto: um por plano, achado pelo metadata.
-    const prods = await stripeApi("GET", "/products/search", { query: `metadata['helpclinic_item']:'${item.id}'` });
-    let prod = prods?.data?.[0];
+    // Produto: um por plano (mensal e anual juntos, senão o portal do cliente recusa).
+    // A busca do Stripe demora a indexar produto novo, então primeiro olha o que já foi
+    // criado nesta rodada e o produto do preço do outro intervalo.
+    let prod = produtoDoItem.get(item.id) ? { id: produtoDoItem.get(item.id) } : null;
+    if (!prod) {
+      const outro = await stripeApi("GET", "/prices", { lookup_keys: [lookupKey(item.id, intervalo === "ano" ? "mes" : "ano")], limit: 1 });
+      if (outro?.data?.[0]?.product) prod = { id: outro.data[0].product };
+    }
+    if (!prod) {
+      const prods = await stripeApi("GET", "/products/search", { query: `metadata['helpclinic_item']:'${item.id}' AND active:'true'` });
+      prod = prods?.data?.[0] || null;
+    }
     if (!prod) {
       prod = await stripeApi("POST", "/products", { name: item.nome, description: item.desc, metadata: { helpclinic_item: item.id } });
     }
+    produtoDoItem.set(item.id, prod.id);
     const novo = await stripeApi("POST", "/prices", {
       product: prod.id,
       currency: "brl",
@@ -120,13 +131,25 @@ if (webhookUrl) {
       console.error("Informe --secret-out para guardar o segredo do webhook.");
       process.exit(1);
     }
-    const w = await stripeApi("POST", "/webhook_endpoints", {
-      url: webhookUrl,
-      enabled_events: eventos,
-      api_version: STRIPE_API_VERSION,
-      description: "HelpVitae: assinaturas",
-    });
-    writeFileSync(secretOut, `${w.secret}\n`, { mode: 0o600 });
-    console.log(`criado  webhook ${w.id}. Segredo gravado em ${secretOut} (não foi impresso).`);
+    // Reserve um arquivo novo antes do POST. Nunca trunque um segredo existente.
+    let fd;
+    try {
+      fd = openSync(secretOut, "wx", 0o600);
+    } catch (err) {
+      console.error(`Não foi possível criar ${secretOut} (${err.code}). Use um novo arquivo. Webhook não criado.`);
+      process.exit(1);
+    }
+    try {
+      const w = await stripeApi("POST", "/webhook_endpoints", {
+        url: webhookUrl,
+        enabled_events: eventos,
+        api_version: STRIPE_API_VERSION,
+        description: "HelpVitae: assinaturas",
+      });
+      writeFileSync(fd, `${w.secret}\n`);
+      console.log(`criado  webhook ${w.id}. Segredo gravado em ${secretOut} (não foi impresso).`);
+    } finally {
+      closeSync(fd);
+    }
   }
 }
