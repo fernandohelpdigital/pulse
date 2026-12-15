@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { api, formatDateBr, type AdminContextResponse } from "../lib/api";
 
+import { ClinicSignupLink } from "../components/ClinicSignupLink";
+
 type AgencyTab = "clinics" | "apikeys" | "webhooks";
 
 interface AgencyClinic {
@@ -171,7 +173,7 @@ export const AdminAgency: React.FC<{
           <span className="page-eyebrow">Multi-Clínica · API v1 · Webhooks HMAC</span>
           <h1 className="page-title">Agência & integrações</h1>
           <p className="page-sub">
-            Clone uma clínica-demo em segundos para prospecção, gere chaves API v1 (<span className="mono">pls_...</span>) e conecte ZapFlow, n8n ou Garimpo via Webhooks.
+            Gerencie as clínicas vinculadas à sua conta e configure integrações.
           </p>
         </div>
         <div className="page-actions">
@@ -183,24 +185,27 @@ export const AdminAgency: React.FC<{
 
       {feedback && <div className="p360-feedback-ok">{feedback}</div>}
 
-      <div className="seg-tabs" role="tablist">
+      <div className="seg-tabs agency-tabs" role="group" aria-label="Seções da agência">
         <button
           type="button"
           className={`seg-tab${tab === "clinics" ? " is-active" : ""}`}
+          aria-pressed={tab === "clinics"}
           onClick={() => setTab("clinics")}
         >
-          <Building2 size={15} /> Multi-Clínicas ({clinics.length})
+          <Building2 size={15} /> Clínicas ({clinics.length})
         </button>
         <button
           type="button"
           className={`seg-tab${tab === "apikeys" ? " is-active" : ""}`}
+          aria-pressed={tab === "apikeys"}
           onClick={() => setTab("apikeys")}
         >
-          <KeyRound size={15} /> Chaves API v1 ({apiKeys.length})
+          <KeyRound size={15} /> API ({apiKeys.length})
         </button>
         <button
           type="button"
           className={`seg-tab${tab === "webhooks" ? " is-active" : ""}`}
+          aria-pressed={tab === "webhooks"}
           onClick={() => setTab("webhooks")}
         >
           <Webhook size={15} /> Webhooks ({webhooks.length})
@@ -209,12 +214,13 @@ export const AdminAgency: React.FC<{
 
       {tab === "clinics" && (
         <div style={{ display: "grid", gap: 16 }}>
+          {context?.user?.isPlatformAdmin && !context.user.demoRole && <ClinicSignupLink />}
           <form
             className="panel inline-form-grid"
             onSubmit={handleCloneDemo}
           >
             <div>
-              <label className="field-label">Clonar Clínica-Demo em 15s (Nome do prospect)</label>
+              <label className="field-label">Nome da clínica de demonstração</label>
               <input
                 className="input"
                 placeholder="Ex: Instituto Sorriso Prime"
@@ -240,7 +246,7 @@ export const AdminAgency: React.FC<{
               />
             </div>
             <button type="submit" className="btn btn-primary" disabled={cloneBusy}>
-              <Rocket size={15} /> {cloneBusy ? "Clonando..." : "Gerar Demo"}
+              <Rocket size={15} /> {cloneBusy ? "Clonando..." : "Criar demonstração"}
             </button>
           </form>
 

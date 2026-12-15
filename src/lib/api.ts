@@ -103,6 +103,7 @@ export const DEMO_ROLES = ["gestao", "recepcao", "enfermagem", "medico", "clinic
 export type DemoRole = typeof DEMO_ROLES[number];
 
 export interface AuthUser {
+  isPlatformAdmin?: boolean;
   demoRole?: DemoRole | null;
   id: string;
   name: string;
