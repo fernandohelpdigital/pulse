@@ -1,0 +1,55 @@
+html { scroll-padding: 78px 0 90px }
+.topo nav .btn-pri, .topo nav .btn-pri:hover { color: white }
+.fixo[hidden] { display: none }
+.revenda { text-align: left; padding: clamp(28px, 4vw, 64px) 0; background: linear-gradient(125deg,#eef2ff,#f8faff) }
+.revenda .wrap { display: grid; grid-template-columns: 1fr minmax(470px, 1.08fr); gap: 6%; align-items: center }
+.apresentar .selo-hd { font-size: .9rem; margin-bottom: 22px }
+.apresentar img { padding-right: 14px; margin-right: 6px; border-right: 1px solid #adb9d9 }
+.apresentar h1 { text-wrap: balance; margin: 0 0 18px }
+.apresentar p.sub { margin: 0 0 24px; max-width: 40ch }
+.apresentar .aviso { color: var(--cinza); font-size: .88rem; margin: 10px 0 0 }
+#convite { min-width: 0; background: white; padding: clamp(20px, 2.5vw, 34px); border: 1px solid var(--linha);
+  border-radius: 18px; box-shadow: 0 16px 40px rgba(34,59,122,.09); font-size: .94rem }
+#convite h2 { margin: 0; font-size: 1.65rem; letter-spacing: -.025em; line-height: 1.2 }
+#convite p { margin: 5px 0 0; color: var(--cinza) }
+#convite label { display: block; font-weight: 650; margin: 18px 0 5px; min-width: 0 }
+#convite :is(input, select, textarea) { display: block; width: 100%; border: 1px solid #a9b5ce;
+  border-radius: 8px; padding: 10px; font: 400 1rem/1.4 system-ui, sans-serif; background: white; color: var(--tinta) }
+#convite select { margin-top: 5px; min-height: 46px; cursor: pointer }
+#convite input::placeholder { color: var(--cinza) }
+#convite :focus-visible, .revenda a:focus-visible { outline: 3px solid var(--azul-esc); outline-offset: 3px }
+#convite #codigo-ajuda, #convite #erro-codigo, .licenca p { font-size: .86rem }
+#convite #erro-codigo { color: #a81c2e }
+#convite [aria-invalid=true] { border-color: #a81c2e }
+#convite .escolha { display: grid; grid-template-columns: 1.55fr 1fr; gap: 12px }
+#convite #preco-convite { color: var(--azul-esc); font-weight: 600; margin: 3px 0 18px; font-variant-numeric: tabular-nums }
+#convite .acoes { display: flex; gap: 10px }
+#convite .btn { flex: auto; padding-inline: 12px; min-height: 46px }
+#convite #retorno:not(:empty) { color: var(--tinta); margin-top: 14px }
+#convite details { margin: 6px 0 0; border: none; padding: 0 }
+#convite summary { color: var(--azul-esc); cursor: pointer; font-size: .9rem; padding: 10px 0 }
+#convite textarea { resize: vertical }
+.licenca { border-top: 1px solid var(--linha); padding-top: 16px; margin-top: 8px; display: flex; align-items: center; gap: 16px; justify-content: space-between }
+#convite .licenca p { margin: 0; max-width: 30ch }
+#solicitar { background: transparent; cursor: pointer; border: 0; padding: 0; min-height: 44px; font: inherit;
+  font-weight: 650; color: var(--azul-esc); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap }
+@media (max-width: 960px) {
+  .revenda .wrap { grid-template-columns: 1fr; gap: 26px; max-width: 620px }
+  .apresentar .selo-hd { margin-bottom: 14px }
+  .apresentar p.sub { font-size: 1rem; margin-bottom: 16px }
+  .apresentar h1 { margin-bottom: 12px }
+}
+@media (max-width: 520px) {
+  .topo .wrap, .topo nav { gap: 10px }
+  .topo .wrap, .revenda .wrap { padding-inline: 14px }
+  .topo .btn { padding-inline: 10px }
+  #convite { padding: 18px 16px }
+  #convite .acoes, .licenca { flex-direction: column; gap: 8px }
+  .licenca { align-items: flex-start; gap: 0 }
+  #convite .licenca p { max-width: none }
+  #convite .escolha { grid-template-columns: 1fr }
+  #convite .escolha label + label { margin-top: 0 }
+  .fixo .btn { padding-inline: 6px; font-size: .9rem }
+  .apresentar .selo-hd { font-size: .82rem }
+  .apresentar img { height: 22px }
+}

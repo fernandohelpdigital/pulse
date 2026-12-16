@@ -16,6 +16,8 @@ import { AdminShell, type AdminShellBadges } from "./components/AdminShell";
 import { AuthGate, consumeDemoShortcut } from "./components/AuthGate";
 import { SessionLockOverlay } from "./components/SessionLockOverlay";
 import { PulsoLogo } from "./components/PulsoLogo";
+import { HelpDigitalSelo } from "./components/HelpDigitalSelo";
+import { planosDemo } from "./lib/indicacao";
 import { PrimeiroAcesso } from "./components/PrimeiroAcesso";
 import { marcarNovidadesVistas, novidadesPara, novidadesVistas } from "./lib/novidades";
 import type { PrimeiroAcesso as PrimeiroAcessoStatus } from "./lib/api";
@@ -111,6 +113,10 @@ const ModuleFallback: React.FC = () => (
     <p className="panel-sub">Sincronizando dados em tempo real.</p>
   </div>
 );
+
+function demoComSessaoReal(me: AuthMeResponse) {
+  return me.authenticated && !me.user?.demoRole && new URLSearchParams(window.location.search).has("demo");
+}
 
 export const App: React.FC = () => {
   const { route } = useRoute();
@@ -238,7 +244,7 @@ export const App: React.FC = () => {
         if (cancelled) return;
         setAuth(me);
         setSessionLocked(Boolean(me.locked));
-        if (me.authenticated && !me.locked) {
+        if (me.authenticated && !me.locked && !demoComSessaoReal(me)) {
           // A clínica guardada no navegador pode ser de quem usou antes (computador da recepção):
           // só vale se esta pessoa tiver acesso a ela.
           const guardada = getStoredClinicId();
@@ -401,6 +407,19 @@ export const App: React.FC = () => {
           <p className="panel-sub">Verificando sessão e contexto da clínica ativa.</p>
         </div>
       </div>
+    );
+  }
+
+  if (demoComSessaoReal(auth)) {
+    return (
+      <main className="auth-stage">
+        <div className="panel" style={{ width: "min(440px, 100%)", padding: 28 }}>
+          <HelpDigitalSelo variante={theme === "dark" ? "branca" : "escura"} />
+          <h1 className="panel-title">Abra a demonstração em uma janela anônima</h1>
+          <p className="panel-sub">Há uma conta conectada neste navegador. Copie o endereço desta página e abra em uma janela anônima para mostrar apenas a clínica de exemplo.</p>
+          <a href={planosDemo}>Ver planos e preços</a>
+        </div>
+      </main>
     );
   }
 
