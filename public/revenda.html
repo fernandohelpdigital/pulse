@@ -38,41 +38,13 @@
         </a>
         <p class="aviso">Sem cadastro. Use apenas dados fictícios.</p>
       </div>
-      <form id="convite" aria-labelledby="convite-titulo" novalidate>
-        <h2 id="convite-titulo">Convide a clínica</h2>
-        <p>Envie a demonstração e o link para testar por 14 dias grátis.</p>
-        <label for="codigo">Seu código de indicação</label>
-        <input id="codigo" name="codigo" placeholder="Ex. goiania-01" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="codigo-ajuda erro-codigo" required>
-        <p id="erro-codigo" role="alert"></p>
-        <p id="codigo-ajuda">Use o código da sua unidade. <a data-zap="Olá! Sou franqueado e preciso do meu código de indicação do HelpVitae." href="https://wa.me/5562985139000">Pedir meu código</a></p>
-        <div class="escolha">
-          <label>Plano
-            <select name="oferta" aria-describedby="retorno">
-              <option value="">Todos os planos</option>
-              <option value="essencial">Essencial · até 2</option>
-              <option value="profissional">Profissional · até 5</option>
-              <option value="clinica">Clínica+ · até 10</option>
-            </select>
-          </label>
-          <label>Pagamento
-            <select name="periodo"><option value="mes">Mensal</option><option value="ano">Anual</option></select>
-          </label>
-        </div>
-        <p id="preco-convite" aria-live="polite"></p>
-        <div class="acoes">
-          <button class="btn btn-pri" type="submit">Enviar pelo WhatsApp</button>
-          <button class="btn btn-sec" id="copiar" type="button">Copiar convite</button>
-        </div>
-        <p role="status" id="retorno"></p>
-        <details id="mensagem">
-          <summary>Conferir mensagem</summary>
-          <textarea readonly aria-label="Mensagem para a clínica" rows="7"></textarea>
-        </details>
-        <div class="licenca">
-          <div><strong>Venda fechada?</strong><p>Complete o pedido à HelpDigital com o nome da clínica no WhatsApp.</p></div>
-          <button type="button" id="solicitar">Solicitar licença</button>
-        </div>
-      </form>
+      <aside id="convite" aria-labelledby="convite-titulo">
+        <h2 id="convite-titulo">Convide a clínica pelo CAF</h2>
+        <p>No cartão do HelpVitae, escolha <strong>Enviar convite</strong>. O WhatsApp abre com o link da sua unidade pronto para compartilhar.</p>
+        <p>A clínica pode ver a demonstração, escolher o plano e ativar a assinatura pelo mesmo link.</p>
+        <a class="btn btn-pri" href="https://caf.helpdigitalti.com.br/caf">Abrir o CAF</a>
+        <a class="btn btn-sec" data-zap="Olá! Preciso de ajuda para ativar o HelpVitae." href="https://wa.me/5562985139000">Ajuda para ativar</a>
+      </aside>
     </div>
   </section>
 
@@ -103,7 +75,7 @@
       </div>
       <p class="nota">Valores aproximados, calculados sobre o preço cheio. A comissão é de 45% do valor líquido recebido, depois de taxas e impostos, e só vale enquanto a clínica estiver pagando.</p>
       <div class="ctas" style="margin-top:26px">
-        <a class="btn btn-pri" data-zap="Olá! Quero revender o HelpVitae." href="https://wa.me/5562985139000">Quero revender</a>
+        <a class="btn btn-pri" href="https://caf.helpdigitalti.com.br/caf">Abrir o CAF</a>
       </div>
     </div>
   </section>
@@ -116,7 +88,7 @@
       <div class="grade">
         <div class="item"><h3>Comissão recorrente</h3><p>45% do líquido de cada mensalidade, mês após mês, enquanto o cliente ficar.</p></div>
         <div class="item"><h3>Implantação é sua</h3><p>Você cobra R$ 490 da clínica pela configuração e pelo treinamento da equipe.</p></div>
-        <div class="item"><h3>Link de indicação</h3><p>Cada assinatura feita pelo seu link fica registrada no seu nome.</p></div>
+        <div class="item"><h3>Link de indicação</h3><p>Cada assinatura feita pelo seu link fica registrada para sua unidade.</p></div>
         <div class="item"><h3>Demonstração pronta</h3><p>Uma clínica de exemplo com pacientes, agenda e conversas para apresentar.</p></div>
         <div class="item"><h3>Material de divulgação</h3><p>Textos, imagens e vídeos no CAF para usar nas suas redes e visitas.</p></div>
         <div class="item"><h3>Suporte da HelpDigital</h3><p>Dúvidas técnicas e de venda direto com a equipe, pelo WhatsApp.</p></div>
@@ -151,7 +123,7 @@
     <div class="wrap">
       <div class="titulo-sec"><h2>Perguntas frequentes</h2></div>
       <div class="faq">
-        <details><summary>Quem pode revender?</summary><p>Franqueados da rede HelpDigital. Fale com a gente no WhatsApp para liberar seu link de indicação.</p></details>
+        <details><summary>Quem pode revender?</summary><p>Franqueados da rede HelpDigital. O link da sua unidade está no CAF, em Enviar convite.</p></details>
         <details><summary>Quem cobra a mensalidade da clínica?</summary><p>A HelpDigital, pela Stripe. Você não precisa emitir boleto nem correr atrás de pagamento.</p></details>
         <details><summary>Como recebo a comissão?</summary><p>Todo mês, com base nas mensalidades pagas pelas clínicas do seu link. Os detalhes de repasse são combinados no seu cadastro.</p></details>
         <details><summary>A implantação é obrigatória?</summary><p>Ela é sua para oferecer e cobrar. Você define com a clínica o que entra na configuração e no treinamento.</p></details>
@@ -166,10 +138,10 @@
       <div class="faixa">
         <div>
           <h2>Comece a revender esta semana</h2>
-          <p>Chame a gente no WhatsApp e receba seu link de indicação.</p>
+          <p>Abra o CAF para enviar o convite da sua unidade.</p>
         </div>
         <div class="ctas">
-          <a class="btn btn-zap" data-zap="Olá! Quero revender o HelpVitae." href="https://wa.me/5562985139000">Falar no WhatsApp</a>
+          <a class="btn btn-pri" href="https://caf.helpdigitalti.com.br/caf">Abrir o CAF</a>
           <a class="btn btn-sec" href="/admin?demo" data-demo target="_blank" rel="noopener noreferrer">Ver demonstração</a>
         </div>
       </div>
@@ -186,9 +158,9 @@
 
 <div class="fixo">
   <a class="btn btn-sec" href="/admin?demo" data-demo target="_blank" rel="noopener noreferrer">Ver demo</a>
-  <a class="btn btn-pri" href="#convite">Preparar convite</a>
+  <a class="btn btn-pri" href="https://caf.helpdigitalti.com.br/caf">Abrir o CAF</a>
 </div>
 
-<script src="/vendas/vendas.js?v=20"></script>
+<script src="/vendas/vendas.js?v=21"></script>
 </body>
 </html>

@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { resolverIndicacao } from "./indicacao.mjs";
 import express from "express";
 import { addClinicMember, createActiveClinicMiddleware, createRateLimiter, createRequireAuth, createSession, hasAccess, setSessionCookie } from "./auth.mjs";
 import { hashPassword, makeId } from "./db.mjs";
@@ -214,7 +215,9 @@ export async function abrirCheckout(db, stripe, { clinicId, email, plano, interv
     throw Object.assign(new Error("Os preços do HelpVitae ainda não foram criados no Stripe."), { status: 503, code: "PRICES_MISSING" });
   }
   const jaTeveAssinatura = Boolean(atual?.stripe_subscription_id);
-  const meta = { clinic_id: clinicId, ...(referral ? { franqueado: referral } : {}) };
+  // Em uma retomada, prevalece a unidade já vinculada à clínica no cadastro.
+  const unidade = atual?.referral ?? referral;
+  const meta = { clinic_id: clinicId, ...(unidade ? { franqueado: unidade } : {}) };
   return stripe("POST", "/checkout/sessions", {
     mode: "subscription",
     locale: "pt-BR",
@@ -374,7 +377,7 @@ export function createStripeWebhookRouter(db, { stripe = stripeApi, log = consol
  * Checkout com 14 dias grátis. Se o Stripe falhar, a conta fica criada e o dono assina depois
  * em Configurações.
  */
-export function createSignupRouter(db, { stripe = stripeApi, limiter = createRateLimiter({ windowMs: 60 * 60 * 1000, maxAttempts: 8 }) } = {}) {
+export function createSignupRouter(db, { stripe = stripeApi, resolveReferral = resolverIndicacao, limiter = createRateLimiter({ windowMs: 60 * 60 * 1000, maxAttempts: 8 }) } = {}) {
   ensureBillingSchema(db);
   const router = express.Router();
   router.post("/", async (req, res) => {
@@ -389,7 +392,6 @@ export function createSignupRouter(db, { stripe = stripeApi, limiter = createRat
     const senha = String(b.senha || "");
     const clinica = String(b.clinica || "").trim().slice(0, 140);
     const whatsapp = String(b.whatsapp || "").replace(/\D/g, "").slice(0, 15);
-    const referral = String(b.ref || "").replace(/[^\w.-]/g, "").slice(0, 60);
     const plano = PLANOS.find((p) => p.id === b.plano) || PLANOS[1];
     const intervalo = b.intervalo === "ano" ? "ano" : "mes";
     const extras = Math.max(0, Math.min(50, Math.floor(Number(b.extras) || 0)));
@@ -399,6 +401,14 @@ export function createSignupRouter(db, { stripe = stripeApi, limiter = createRat
     if (senha.length < 10 || senha.length > 256) return res.status(400).json({ error: "A senha precisa ter pelo menos 10 caracteres.", code: "WEAK_PASSWORD" });
     if (clinica.length < 2) return res.status(400).json({ error: "Informe o nome da clínica.", code: "INVALID_CLINIC" });
     if (!stripeConfigurado()) return res.status(503).json({ error: "As assinaturas online estão em manutenção. Fale com a gente no WhatsApp.", code: "BILLING_DISABLED" });
+    // Antes de criar a conta, fora da transação SQLite. Nunca converta uma
+    // indicação com falha em venda direta nem aceite o ID enviado pelo cliente.
+    let referral;
+    try {
+      referral = await resolveReferral(b.ref);
+    } catch (err) {
+      return res.status(err.status || 503).json({ error: err.message, code: err.code });
+    }
     if (db.prepare("SELECT 1 FROM users WHERE lower(email) = ?").get(email)) {
       return res.status(409).json({ error: "Já existe uma conta com esse e-mail. Entre no painel e assine em Configurações.", code: "EMAIL_EXISTS" });
     }

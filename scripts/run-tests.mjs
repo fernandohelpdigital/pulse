@@ -404,7 +404,8 @@ try {
 
   await test("Página de planos: cadastro público valida, cria clínica + dono e abre o Checkout com 14 dias", async () => {
     const J = { "Content-Type": "application/json" };
-    const base = { nome: "Dra Teste", clinica: "Clínica Planos", email: "planos@teste.helpvitae", senha: "SenhaForte!2026", plano: "essencial", intervalo: "ano", ref: "goiania-01" };
+    const unidade = "00000000-0000-4000-8000-000000000001";
+    const base = { nome: "Dra Teste", clinica: "Clínica Planos", email: "planos@teste.helpvitae", senha: "SenhaForte!2026", plano: "essencial", intervalo: "ano", ref: "hv_" + "A".repeat(43) };
     const curta = await httpJson("/api/public/assinar", { method: "POST", headers: J, body: JSON.stringify({ ...base, senha: "curta" }) });
     assert.equal(curta.status, 400);
     assert.equal(curta.json.code, "WEAK_PASSWORD");
@@ -421,7 +422,10 @@ try {
     };
     const mini = express();
     mini.use(express.json());
-    mini.use("/assinar", createSignupRouter(db, { stripe: fake }));
+    mini.use("/assinar", createSignupRouter(db, { stripe: fake, resolveReferral: async code => {
+      assert.equal(code, base.ref);
+      return unidade;
+    } }));
     const srv = mini.listen(0, "127.0.0.1");
     await new Promise((r) => srv.once("listening", r));
     const url = `http://127.0.0.1:${srv.address().port}/assinar`;
@@ -437,10 +441,11 @@ try {
       assert.equal(user.role, "owner");
       const membro = db.prepare("SELECT role FROM clinic_members WHERE user_id = ? AND clinic_id = ?").get(user.id, user.default_clinic_id);
       assert.equal(membro.role, "owner");
-      assert.equal(db.prepare("SELECT referral FROM clinic_subscriptions WHERE clinic_id = ?").get(user.default_clinic_id).referral, "goiania-01");
+      assert.equal(db.prepare("SELECT referral FROM clinic_subscriptions WHERE clinic_id = ?").get(user.default_clinic_id).referral, unidade);
       const sessao = chamadas.find((c) => c.p === "/checkout/sessions").params;
       assert.equal(sessao.subscription_data.trial_period_days, 14);
-      assert.equal(sessao.metadata.franqueado, "goiania-01");
+      assert.equal(sessao.metadata.franqueado, unidade);
+      assert.equal(sessao.subscription_data.metadata.franqueado, unidade);
       assert.equal(sessao.line_items[0].price, "price_helpclinic_essencial_anual");
       const dup = await fetch(url, { method: "POST", headers: J, body: JSON.stringify(base) });
       assert.equal(dup.status, 409);

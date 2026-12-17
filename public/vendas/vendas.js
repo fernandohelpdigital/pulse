@@ -17,19 +17,19 @@
   function anualMes(mensal) { return Math.round(mensal * (1 - DESCONTO) * 100) / 100; }
 
   var q = new URLSearchParams(location.search);
-  var convite = document.getElementById("convite");
-  function codigoValido(v) { return typeof v === "string" && /^[\w.-]{1,60}$/.test(v); }
-  // Um visitante da revenda pode ter clicado em links de outras unidades.
-  // Nunca usar a atribuição de comprador como identificação de vendedor.
-  var ref = codigoValido(q.get("ref")) ? q.get("ref") : "";
-  if (!convite) {
-    try {
-      if (ref) localStorage.setItem("hc_ref", JSON.stringify({ v: ref, t: Date.now() }));
-      else if (!q.has("ref")) {
-        var salvo = JSON.parse(localStorage.getItem("hc_ref") || "null");
-        if (salvo && codigoValido(salvo.v) && Date.now() - salvo.t < 60 * 864e5) ref = salvo.v;
-      }
-    } catch (e) { /* o código do link vale mesmo sem armazenamento */ }
+  // Cada convite acompanha o próprio percurso. Nunca recuperar o vendedor
+  // de outra aba, de outra pessoa neste navegador ou de uma visita antiga.
+  var ref = q.get("ref") || "";
+  var invalido = q.has("ref") && (q.getAll("ref").length !== 1 || !/^hv_[A-Za-z0-9_-]{43}$/.test(ref));
+  if (invalido) ref = "invalido";
+  if (ref) {
+    document.querySelectorAll('a[href="/planos"], a[href="/revenda"]').forEach(function (a) {
+      var destino = new URL(a.href);
+      destino.searchParams.set("ref", ref);
+      if (q.get("intervalo") === "ano") destino.searchParams.set("intervalo", "ano");
+      a.href = destino.href;
+    });
+    document.querySelectorAll("[data-revenda]").forEach(function (a) { a.remove(); });
   }
 
   // Links de WhatsApp com mensagem pronta
@@ -47,102 +47,9 @@
     return url.href;
   }
 
-  if (convite) {
-    prepararRevenda();
+  if (document.getElementById("convite")) {
+    document.querySelectorAll("[data-demo]").forEach(function (a) { a.href = demo(ref, q.get("intervalo")); });
     return;
-  }
-
-  function prepararRevenda() {
-    var codigo = convite.elements.codigo;
-    var oferta = convite.elements.oferta;
-    var periodo = convite.elements.periodo;
-    var erro = document.getElementById("erro-codigo");
-    var retorno = document.getElementById("retorno");
-    var mensagem = document.getElementById("mensagem");
-    var texto = mensagem.querySelector("textarea");
-    codigo.value = ref;
-    if (q.get("intervalo") === "ano") periodo.value = "ano";
-
-    function atualizar() {
-      retorno.textContent = erro.textContent = "";
-      codigo.removeAttribute("aria-invalid");
-      var valor = codigo.value.trim();
-      var id = codigoValido(valor) ? valor : "";
-      var anual = periodo.value === "ano";
-      var plano = PLANOS[oferta.value];
-      var preco = plano ? (anual
-        ? "R$ " + brl(anualTotal(plano.mensal), 2) + " por ano"
-        : "R$ " + brl(plano.mensal, 0) + " por mês") : "";
-      document.getElementById("preco-convite").textContent = plano
-        ? plano.nome + " · " + preco : "A clínica escolhe o plano no link.";
-      var linkDemo = demo(id, periodo.value);
-      document.querySelectorAll("[data-demo]").forEach(function (a) { a.href = linkDemo; });
-      var link = new URL("/planos", location.origin);
-      if (id) link.searchParams.set("ref", id);
-      link.searchParams.set("intervalo", periodo.value);
-      if (plano) link.searchParams.set("assinar", oferta.value);
-      else link.hash = "planos";
-      texto.value = id ? [
-        "Olá! Que tal conhecer o HelpVitae? Você pode acompanhar uma consulta da agenda ao prontuário.",
-        "Abra a demonstração sem cadastro e use apenas dados fictícios:\n" + linkDemo,
-        (plano ? "Teste o plano " + plano.nome + " por 14 dias grátis. Depois, " + preco + "."
-          : "Veja os planos e escolha um para testar por 14 dias grátis.") + "\n" + link.href,
-      ].join("\n\n") : "Informe seu código de indicação para preparar o convite.";
-    }
-
-    function validar() {
-      if (codigoValido(codigo.value.trim())) return true;
-      erro.textContent = codigo.value.trim()
-        ? "Use até 60 letras sem acento, números, pontos, traços ou sublinhados."
-        : "Informe seu código ou peça um à HelpDigital pelo link abaixo.";
-      codigo.setAttribute("aria-invalid", "true");
-      codigo.focus();
-      return false;
-    }
-
-    convite.addEventListener("input", atualizar);
-    window.addEventListener("pageshow", atualizar);
-    // No celular, deixe os controles de envio e o pedido de licença livres.
-    if ("IntersectionObserver" in window) {
-      var barra = document.querySelector(".fixo");
-      new IntersectionObserver(function (entradas) {
-        barra.hidden = entradas[0].isIntersecting;
-      }).observe(convite);
-    }
-    atualizar();
-    convite.addEventListener("submit", function (e) {
-      e.preventDefault();
-      if (!validar()) return;
-      window.open("https://wa.me/?text=" + encodeURIComponent(texto.value), "_blank", "noopener,noreferrer");
-      retorno.textContent = "Escolha a clínica no WhatsApp e confirme o envio.";
-    });
-    document.getElementById("copiar").addEventListener("click", async function () {
-      if (!validar()) return;
-      var copia = texto.value;
-      try {
-        await navigator.clipboard.writeText(copia);
-        if (copia === texto.value) retorno.textContent = "Convite copiado com os dois links.";
-      } catch (e) {
-        mensagem.open = true;
-        texto.focus();
-        texto.select();
-        retorno.textContent = "Copie a mensagem selecionada e envie à clínica.";
-      }
-    });
-    document.getElementById("solicitar").addEventListener("click", function () {
-      if (!validar()) return;
-      if (!oferta.value) {
-        retorno.textContent = "Escolha o plano vendido para solicitar a licença.";
-        oferta.focus();
-        return;
-      }
-      var pedido = "Olá, HelpDigital! Quero solicitar uma licença do HelpVitae.\n" +
-        "Código da unidade: " + codigo.value.trim() + "\nPlano: " + PLANOS[oferta.value].nome +
-        "\nPagamento: " + (periodo.value === "ano" ? "anual" : "mensal") +
-        "\nClínica: ";
-      window.open("https://wa.me/" + ZAP + "?text=" + encodeURIComponent(pedido), "_blank", "noopener,noreferrer");
-      retorno.textContent = "Confirme o pedido no WhatsApp. A equipe orientará a ativação.";
-    });
   }
 
   // Alternar mensal / anual
@@ -217,6 +124,7 @@
       var erro = document.getElementById("f-erro");
       var botao = document.getElementById("f-enviar");
       erro.textContent = "";
+      if (invalido) return falha("Convite inválido. Peça um novo link à unidade que indicou o HelpVitae.");
       if (form.nome.value.trim().length < 2) return falha("Informe o seu nome.", form.nome);
       if (form.clinica.value.trim().length < 2) return falha("Informe o nome da clínica.", form.clinica);
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.value.trim())) return falha("Confira o e-mail.", form.email);
