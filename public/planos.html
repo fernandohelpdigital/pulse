@@ -227,8 +227,14 @@
 <dialog id="assinar" aria-labelledby="assinar-titulo">
   <button class="fechar" type="button" data-fechar aria-label="Fechar">×</button>
   <form class="form" id="form-assinar" novalidate>
-    <h2 id="assinar-titulo">Comece seu teste grátis</h2>
-    <p class="ajuda">14 dias grátis. Depois você cadastra o cartão na Stripe e só paga no 15º dia.</p>
+    <p class="etapa" id="etapa" aria-live="polite">Etapa 1 de 2</p>
+    <h2 id="assinar-titulo" tabindex="-1">Cadastre sua clínica</h2>
+    <div id="dados-clinica">
+      <p class="ajuda">Escolha seu plano e teste por 14 dias grátis.</p>
+      <label for="f-clinica">Nome da clínica</label>
+      <input id="f-clinica" name="clinica" autocomplete="organization" required minlength="2" maxlength="140">
+      <label for="f-whatsapp">WhatsApp da clínica (opcional)</label>
+      <input id="f-whatsapp" name="whatsapp" type="tel" autocomplete="tel" inputmode="tel" placeholder="(62) 90000-0000">
     <div class="linha2">
       <div><label for="f-plano">Plano</label>
         <select id="f-plano" name="plano">
@@ -239,26 +245,25 @@
       <div><label for="f-intervalo">Pagamento</label>
         <select id="f-intervalo" name="intervalo">
           <option value="mes">Mensal</option>
-          <option value="ano">Anual (40% off)</option>
+          <option value="ano">Anual (40% de desconto)</option>
         </select></div>
     </div>
-    <label for="f-nome">Seu nome</label>
-    <input id="f-nome" name="nome" autocomplete="name" required minlength="2">
-    <label for="f-clinica">Nome da clínica</label>
-    <input id="f-clinica" name="clinica" autocomplete="organization" required minlength="2">
-    <div class="linha2">
-      <div><label for="f-email">E-mail</label>
-        <input id="f-email" name="email" type="email" autocomplete="email" required></div>
-      <div><label for="f-whatsapp">WhatsApp</label>
-        <input id="f-whatsapp" name="whatsapp" type="tel" autocomplete="tel" inputmode="tel" placeholder="(62) 90000-0000"></div>
     </div>
+    <div id="dados-proprietario" hidden>
+      <p class="ajuda">Este será o acesso do proprietário da clínica.</p>
+      <label for="f-nome">Nome do proprietário</label>
+      <input id="f-nome" name="nome" autocomplete="name" required minlength="2" maxlength="120">
+      <label for="f-email">E-mail de acesso</label>
+      <input id="f-email" name="email" type="email" autocomplete="email" required maxlength="160">
     <label for="f-senha">Crie uma senha</label>
     <input id="f-senha" name="senha" type="password" autocomplete="new-password" required minlength="10" placeholder="Pelo menos 10 caracteres">
     <label class="termos"><input type="checkbox" name="aceite" required> <span>Li e aceito os <a href="/termos-de-uso.html" target="_blank" rel="noopener">termos de uso</a> e o <a href="/privacidade.html" target="_blank" rel="noopener">aviso de privacidade</a>.</span></label>
-    <p class="resumo" id="f-resumo"></p>
+    </div>
+    <p class="resumo" id="f-resumo" aria-live="polite"></p>
     <p class="erro" id="f-erro" role="alert"></p>
     <div class="rodape-form">
-      <button class="btn btn-pri btn-largo" type="submit" id="f-enviar">Continuar para o pagamento seguro</button>
+      <button class="btn" type="button" id="f-voltar" hidden>Voltar</button>
+      <button class="btn btn-pri btn-largo" type="submit" id="f-enviar">Continuar</button>
     </div>
   </form>
 </dialog>
