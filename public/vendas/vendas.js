@@ -16,16 +16,21 @@
   function anualTotal(mensal) { return Math.round(mensal * 12 * (1 - DESCONTO) * 100) / 100; }
   function anualMes(mensal) { return Math.round(mensal * (1 - DESCONTO) * 100) / 100; }
 
-  // Código do revendedor (?ref=) fica guardado por 60 dias e vai junto no cadastro.
-  var ref = "";
-  try {
-    var q = new URLSearchParams(location.search);
-    var novo = (q.get("ref") || "").replace(/[^\w.-]/g, "").slice(0, 60);
-    if (novo) ref = novo;
-    if (novo) localStorage.setItem("hc_ref", JSON.stringify({ v: novo, t: Date.now() }));
-    var salvo = JSON.parse(localStorage.getItem("hc_ref") || "null");
-    if (salvo && Date.now() - salvo.t < 60 * 864e5) ref = salvo.v;
-  } catch (e) { /* sem localStorage: segue sem código */ }
+  var q = new URLSearchParams(location.search);
+  // Cada convite acompanha o próprio percurso. Nunca recuperar o vendedor
+  // de outra aba, de outra pessoa neste navegador ou de uma visita antiga.
+  var ref = q.get("ref") || "";
+  var invalido = q.has("ref") && (q.getAll("ref").length !== 1 || !/^hv_[A-Za-z0-9_-]{43}$/.test(ref));
+  if (invalido) ref = "invalido";
+  if (ref) {
+    document.querySelectorAll('a[href="/planos"], a[href="/revenda"]').forEach(function (a) {
+      var destino = new URL(a.href);
+      destino.searchParams.set("ref", ref);
+      if (q.get("intervalo") === "ano") destino.searchParams.set("intervalo", "ano");
+      a.href = destino.href;
+    });
+    document.querySelectorAll("[data-revenda]").forEach(function (a) { a.remove(); });
+  }
 
   // Links de WhatsApp com mensagem pronta
   document.querySelectorAll("a[data-zap]").forEach(function (a) {
@@ -35,9 +40,25 @@
     a.rel = "noopener";
   });
 
+  function demo(codigo, periodo) {
+    var url = new URL("/admin?demo", location.origin);
+    if (codigo) url.searchParams.set("ref", codigo);
+    if (periodo === "ano") url.searchParams.set("intervalo", "ano");
+    return url.href;
+  }
+
+  if (document.getElementById("convite")) {
+    document.querySelectorAll("[data-demo]").forEach(function (a) { a.href = demo(ref, q.get("intervalo")); });
+    return;
+  }
+
   // Alternar mensal / anual
+  var linksDemo = document.querySelectorAll('a[href^="/admin?demo"]');
   var intervalo = new URLSearchParams(location.search).get("intervalo") === "ano" ? "ano" : "mes";
   function pintar() {
+    linksDemo.forEach(function (a) {
+      a.href = demo(ref, intervalo);
+    });
     document.querySelectorAll("[data-intervalo]").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-intervalo") === intervalo));
     });
@@ -123,6 +144,7 @@
       var botao = document.getElementById("f-enviar");
       erro.textContent = "";
       if (botao.disabled) return;
+      if (invalido) return falha("Convite inválido. Peça um novo link à unidade que indicou o HelpVitae.");
       if (form.clinica.value.trim().length < 2) return falha("Informe o nome da clínica.", form.clinica);
       if (form.whatsapp.value.trim() && !/^\d{10,15}$/.test(form.whatsapp.value.replace(/\D/g, ""))) {
         return falha("Confira o WhatsApp com DDD ou deixe em branco.", form.whatsapp);

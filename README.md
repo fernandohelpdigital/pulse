@@ -23,6 +23,18 @@ Site da clínica com agendamento e sinal no Pix, agenda, recepção com caixa, p
 
 Profissional adicional por R$ 49/mês. Plano anual com 40% de desconto (12 meses pagos de uma vez) e teste de 14 dias. Página pública em `/planos` e revenda em `/revenda`. Revenda pelos franqueados HelpDigital. Cobrança pela Stripe (cartão).
 
+### Indicação pelo CAF
+
+O franqueado usa **Abrir demonstração** ou **Enviar convite** no CAF. O convite aponta para `/planos?ref=…`. A unidade vem do link atual. A demo usa a sessão da aba para manter essa indicação ao recarregar a agenda. A venda direta em `/planos` continua disponível sem consultar o CAF.
+
+O servidor precisa de `CAF_HELPVITAE_URL` com a URL HTTPS completa da função `helpvitae-indicacoes` e de `HELPVITAE_RESOLVE_KEY` com o mesmo segredo de integração configurado no CAF. Manter as credenciais nos gerenciadores de segredos. A chave de geração dos links fica exclusivamente no CAF. Não gerar uma nova chave a cada publicação, pois isso invalida convites existentes.
+
+O servidor valida o convite antes de criar a conta. Um convite inválido retorna 422. Se o CAF estiver indisponível, a resposta é 503. Nenhum dos dois casos cria clínica ou cobrança. O UUID confirmado pelo CAF fica em `clinic_subscriptions.referral` e nos metadados `franqueado` da sessão e da assinatura Stripe. Uma nova tentativa usa a origem já gravada. As siglas antigas não são aceitas como prova de indicação. O vínculo identifica a origem comercial e não efetua repasse.
+
+**Verificação local** — rode `npm run build` e `node scripts/preview-indicacao.mjs` para abrir a prévia em `127.0.0.1:4827` com SQLite em memória e Stripe simulado. Use apenas dados de exemplo. Execute `node --experimental-strip-types --test scripts/indicacao*.test.mjs` para verificar resolução, retomada e eventos de assinatura.
+
+**Implantação após aceite** — habilitar a função no CAF, configurar e validar o servidor HelpVitae, verificar uma indicação de ponta a ponta em ambiente de teste e só então liberar os botões. Para reverter, suspender a emissão de convites no CAF e preservar o atendimento dos links emitidos e as origens registradas.
+
 ## Sobre
 
 Cada clínica tem seu espaço isolado na mesma instalação, com dados em SQLite no servidor.

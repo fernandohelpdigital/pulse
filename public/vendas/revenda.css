@@ -1,0 +1,23 @@
+html { scroll-padding: 78px 0 90px }
+.topo nav .btn-pri, .topo nav .btn-pri:hover { color: white }
+.fixo[hidden] { display: none }
+.revenda { text-align: left; padding: clamp(28px, 4vw, 64px) 0; background: linear-gradient(125deg,#eef2ff,#f8faff) }
+.revenda .wrap { display: grid; grid-template-columns: 1fr minmax(470px, 1.08fr); gap: 6%; align-items: center }
+.apresentar .selo-hd { font-size: .9rem; margin-bottom: 22px }
+.apresentar img { padding-right: 14px; margin-right: 6px; border-right: 1px solid #adb9d9 }
+.apresentar h1 { text-wrap: balance; margin: 0 0 18px }
+.apresentar p.sub { margin: 0 0 24px; max-width: 40ch }
+.apresentar .aviso { color: var(--cinza); font-size: .88rem; margin: 10px 0 0 }
+#convite { min-width: 0; background: white; padding: clamp(20px, 2.5vw, 34px); border: 1px solid var(--linha);
+  border-radius: 18px; box-shadow: 0 16px 40px rgba(34,59,122,.09); font-size: .94rem }
+#convite h2 { margin: 0; font-size: 1.65rem; letter-spacing: -.025em; line-height: 1.2 }
+#convite p { margin: 5px 0 0; color: var(--cinza) }
+#convite p { margin: 14px 0 }
+#convite .btn { margin: 8px 6px 0 0; min-height: 44px }
+@media (max-width: 900px) {
+  .revenda .wrap { grid-template-columns: 1fr; gap: 26px }
+  .apresentar h1 { font-size: clamp(1.9rem, 6vw, 2.7rem) }
+}
+@media (max-width: 520px) {
+  #convite .btn { width: 100%; margin-right: 0 }
+}

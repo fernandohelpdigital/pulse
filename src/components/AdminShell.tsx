@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { planosDemo, registrarIndicacaoDemo } from "../lib/indicacao";
 import {
   Activity,
   Building2,
@@ -261,6 +262,9 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   });
   const [mobileOpen, setMobileOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
+  useEffect(() => {
+    if (demo) registrarIndicacaoDemo();
+  }, [demo]);
   const [cmdQuery, setCmdQuery] = useState("");
   const [cmdIndex, setCmdIndex] = useState(0);
   const cmdInputRef = useRef<HTMLInputElement | null>(null);
@@ -401,7 +405,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
       group: "Ação",
       label: "Ver planos e preços do HelpVitae",
       sub: "/planos",
-      run: () => window.open("/planos", "_blank", "noopener"),
+      run: () => window.open(demo ? planosDemo : "/planos", "_blank", "noopener"),
     });
     list.push({
       id: "toggle-theme",
@@ -422,7 +426,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
       ),
       ...remoteHits,
     ];
-  }, [clinics, clinicSlug, cmdQuery, onSelectClinic, onToggleTheme, theme, space, remoteHits]);
+  }, [clinics, clinicSlug, cmdQuery, onSelectClinic, onToggleTheme, theme, space, remoteHits, demo]);
 
   useEffect(() => {
     setCmdIndex(0);
@@ -581,7 +585,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
           )}
 
           <a
-            href="/planos"
+            href={demo ? planosDemo : "/planos"}
             target="_blank"
             rel="noopener noreferrer"
             className={`px-planos-cta${demo ? " is-demo" : ""}`}
@@ -711,7 +715,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
               <strong>Demo HelpVitae</strong>
               <span>Use apenas dados fictícios.</span>
             </span>
-            <a className="px-demo-faixa-btn" href="/planos" target="_blank" rel="noopener noreferrer">
+            <a className="px-demo-faixa-btn" href={planosDemo} target="_blank" rel="noopener noreferrer">
               <span>Ver planos e preços</span><span className="px-demo-short">Planos</span>
               <ExternalLink size={15} aria-hidden="true" />
             </a>

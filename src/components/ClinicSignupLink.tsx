@@ -8,11 +8,21 @@ export function ClinicSignupLink() {
   const [referral, setReferral] = useState("");
   const [feedback, setFeedback] = useState<"copied" | "manual" | null>(null);
   const linkField = useRef<HTMLInputElement>(null);
-  const valid = /^[\w.-]{0,60}$/.test(referral);
+  // A agência pode usar o mesmo convite da unidade sem digitar uma sigla.
+  let code = "";
+  if (referral) {
+    try {
+      const invite = new URL(referral);
+      const refs = invite.searchParams.getAll("ref");
+      if (invite.origin === window.location.origin && invite.pathname === "/planos" &&
+          refs.length === 1 && /^hv_[A-Za-z0-9_-]{43}$/.test(refs[0])) code = refs[0];
+    } catch { /* o campo exibe a orientação abaixo */ }
+  }
+  const valid = !referral || Boolean(code);
   const url = new URL("/planos", window.location.origin);
   url.searchParams.set("assinar", plan);
   url.searchParams.set("intervalo", interval);
-  if (referral) url.searchParams.set("ref", referral);
+  if (code) url.searchParams.set("ref", code);
 
   async function copyLink() {
     try {
@@ -42,13 +52,13 @@ export function ClinicSignupLink() {
             <option value="ano">Anual · 40% de desconto</option>
           </select>
         </label>
-        <label>Código do franqueado (opcional)
-          <input className="input" value={referral} placeholder="Ex. goiania-01" maxLength={60}
+        <label>Convite do CAF (opcional)
+          <input className="input" value={referral} placeholder="Cole o link da unidade" maxLength={512}
             autoComplete="off" spellCheck={false} aria-invalid={!valid} aria-describedby="ref-help"
             onChange={e => setReferral(e.target.value.trim())} />
         </label>
       </div>
-      <p id="ref-help" role="status">{!valid && "Use letras sem acento, números, ponto, hífen ou sublinhado."}</p>
+      <p id="ref-help" role="status">{!valid && "Cole o link completo de planos enviado pelo CAF ou deixe em branco para venda direta."}</p>
       <div className="signup-copy">
         <input className="input" ref={linkField} readOnly aria-label="Link de cadastro" value={valid ? url.href : ""} onFocus={e => e.target.select()} />
         <button className="btn btn-primary" type="button" disabled={!valid} onClick={copyLink}>
