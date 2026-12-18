@@ -281,6 +281,8 @@ process.env.PULSO_PUBLIC_RATE_MAX = "100000";
 const { app, db } = await createApp({ dbPath: tmpDb, silent: true, whatsappDir: tmpWaDir, examesDir: path.join(tmpWaDir, "exames"), midiaDir: path.join(tmpWaDir, "midia") });
 seedDatabase(db);
 const server = app.listen(0, "127.0.0.1");
+// CPU-heavy fixtures can outlive the default idle socket timeout between requests.
+server.keepAliveTimeout = 0;
 await new Promise((r) => server.once("listening", r));
 const port = server.address().port;
 const BASE = `http://127.0.0.1:${port}`;
