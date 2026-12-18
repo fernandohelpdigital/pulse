@@ -122,3 +122,29 @@ dialog::backdrop{background:rgba(20,26,46,.55)}
   .faixa{padding:30px 22px}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+
+#assinar [hidden]{display:none}
+#assinar{max-height:94dvh;overscroll-behavior:contain}
+#assinar .etapa{color:var(--azul-esc);font-size:.83rem;font-weight:700;margin:0 0 6px}
+#assinar h2{letter-spacing:-.035em;line-height:1.2;margin-bottom:8px}
+#assinar .erro:empty{display:none}
+#assinar .form :is(input,select){min-width:0;color:var(--tinta);background:#fff}
+#assinar .linha2>*{min-width:0}
+#assinar .form [aria-invalid=true]{border-color:#b52c31}
+#assinar .rodape-form .btn{min-height:46px;white-space:normal;font-size:1rem}
+#f-voltar{color:var(--azul-esc);background:var(--fundo)}
+@media(max-width:520px){
+  #assinar .form{padding:18px 16px}
+  #assinar .form .linha2{gap:0}
+  #assinar .form h2{font-size:1.25rem}
+  #assinar .rodape-form .btn{padding-inline:10px}
+}
+@media(max-width:370px){
+  .topo .wrap{gap:8px;padding-inline:12px}
+  .topo nav{gap:10px}
+  .topo .marca{gap:5px;font-size:1rem;flex:none}
+  .topo .marca img{width:28px;height:28px}
+  .topo .btn{padding-inline:10px;font-size:.85rem}
+  .topo nav a{font-size:.85rem}
+}
+#assinar .form .termos input{flex:none;width:16px;height:16px;margin:2px 0 0}

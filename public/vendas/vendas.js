@@ -99,14 +99,27 @@
       : "R$ " + brl(p.mensal, 0) + " por mês") + ". Primeira cobrança só depois de 14 dias.";
     document.getElementById("f-resumo").textContent = texto;
   }
+  var segundoPasso = false;
+  function mostrarPasso(segundo) {
+    segundoPasso = segundo;
+    document.getElementById("dados-clinica").hidden = segundo;
+    document.getElementById("dados-proprietario").hidden = !segundo;
+    document.getElementById("etapa").textContent = segundo ? "Etapa 2 de 2" : "Etapa 1 de 2";
+    document.getElementById("assinar-titulo").textContent = segundo ? "Crie seu acesso" : "Cadastre sua clínica";
+    document.getElementById("f-voltar").hidden = !segundo;
+    document.getElementById("f-enviar").textContent = segundo ? "Ir para o pagamento" : "Continuar";
+    document.getElementById("f-erro").textContent = "";
+    dlg.scrollTop = 0;
+    (segundo ? form.nome : form.clinica).focus({ preventScroll: true });
+  }
   function abrir(plano) {
     if (!dlg || !form) return;
-    if (PLANOS[plano]) form.plano.value = plano;
+    if (Object.hasOwn(PLANOS, plano)) form.plano.value = plano;
     form.intervalo.value = intervalo;
     resumo();
     document.getElementById("f-erro").textContent = "";
     if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
-    form.nome.focus();
+    mostrarPasso(false);
   }
   document.querySelectorAll("[data-assinar]").forEach(function (b) {
     b.addEventListener("click", function () { abrir(b.getAttribute("data-assinar")); });
@@ -117,6 +130,12 @@
   if (dlg) dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
 
   if (form) {
+    dlg.addEventListener("close", function () { form.senha.value = ""; form.aceite.checked = false; });
+    document.getElementById("f-voltar").addEventListener("click", function () { mostrarPasso(false); });
+    form.addEventListener("input", function (e) {
+      e.target.removeAttribute("aria-invalid");
+      document.getElementById("f-erro").textContent = "";
+    });
     form.plano.addEventListener("change", resumo);
     form.intervalo.addEventListener("change", resumo);
     form.addEventListener("submit", function (e) {
@@ -124,13 +143,19 @@
       var erro = document.getElementById("f-erro");
       var botao = document.getElementById("f-enviar");
       erro.textContent = "";
+      if (botao.disabled) return;
       if (invalido) return falha("Convite inválido. Peça um novo link à unidade que indicou o HelpVitae.");
-      if (form.nome.value.trim().length < 2) return falha("Informe o seu nome.", form.nome);
       if (form.clinica.value.trim().length < 2) return falha("Informe o nome da clínica.", form.clinica);
+      if (form.whatsapp.value.trim() && !/^\d{10,15}$/.test(form.whatsapp.value.replace(/\D/g, ""))) {
+        return falha("Confira o WhatsApp com DDD ou deixe em branco.", form.whatsapp);
+      }
+      if (!segundoPasso) return mostrarPasso(true);
+      if (form.nome.value.trim().length < 2) return falha("Informe o seu nome.", form.nome);
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.value.trim())) return falha("Confira o e-mail.", form.email);
       if (form.senha.value.length < 10) return falha("A senha precisa ter pelo menos 10 caracteres.", form.senha);
       if (!form.aceite.checked) return falha("Aceite os termos para continuar.", form.aceite);
       botao.disabled = true;
+      document.getElementById("f-voltar").disabled = true;
       botao.textContent = "Criando sua conta…";
       fetch("/api/public/assinar", {
         method: "POST",
@@ -155,12 +180,12 @@
           reativar();
         })
         .catch(function () { erro.textContent = "Sem conexão. Tente de novo em instantes."; reativar(); });
-      function reativar() { botao.disabled = false; botao.textContent = "Continuar para o pagamento seguro"; }
+      function reativar() { botao.disabled = false; document.getElementById("f-voltar").disabled = false; botao.textContent = "Ir para o pagamento"; }
     });
   }
   function falha(msg, campo) {
     document.getElementById("f-erro").textContent = msg;
-    if (campo) campo.focus();
+    if (campo) { campo.setAttribute("aria-invalid", "true"); campo.focus(); }
   }
 
   // Abre o formulário direto com ?assinar=plano (útil para links de campanha)
