@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 export type AdminSection =
+  | "guia"
   | "dashboard"
   | "agenda"
   | "crm"
@@ -31,6 +32,7 @@ export type AppRoute =
 
 const ADMIN_SECTIONS: Record<string, AdminSection> = {
   "": "dashboard",
+  guia: "guia",
   dashboard: "dashboard",
   "raio-x": "dashboard",
   agenda: "agenda",
