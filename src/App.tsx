@@ -35,6 +35,7 @@ const NovidadesTela = lazy(() => import("./components/novidades/NovidadesTela"))
 const TvPanelPage = lazy(() =>
   import("./pages/TvPanelPage").then((m) => ({ default: m.TvPanelPage })),
 );
+const Guia = lazy(() => import("./guia/Guia"));
 const AdminDashboard = lazy(() =>
   import("./pages/AdminDashboard").then((m) => ({ default: m.AdminDashboard })),
 );
@@ -454,6 +455,19 @@ export const App: React.FC = () => {
       </span>
     </div>
   );
+  // O guia é uma leitura dentro da sessão. Não interrompe o assistente de configuração.
+  if (route.section === "guia" && adminCtx && !primeiroAcesso?.mostrar && !novidadesManual) {
+    const current = accesses.includes(space) ? space : accesses[0];
+    const demo = Boolean(auth.user.demoRole);
+    const visitor = verComo?.clinicId === adminCtx.clinic.id;
+    const scope = JSON.stringify([auth.user.id, adminCtx.clinic.id, current, demo, visitor]);
+    return (
+      <Suspense fallback={abrindo}>
+        <Guia key={scope} scope={scope} space={current} demo={demo} visitor={visitor} theme={theme} />
+      </Suspense>
+    );
+  }
+
   if (novidadesManual || (novidadesPendentes && adminCtx && paChecado && !primeiroAcesso?.mostrar)) {
     const entrar = (href?: string) => {
       if (uidNovidades) marcarNovidadesVistas(uidNovidades);

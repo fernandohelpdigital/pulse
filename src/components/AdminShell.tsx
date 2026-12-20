@@ -17,6 +17,7 @@ import {
   Moon,
   Palette,
   Settings,
+  BookOpen,
   BookOpenCheck,
   UserCog,
   Radar,
@@ -181,6 +182,13 @@ const ALL_NAV_ITEMS: NavDef[] = [
     shortDesc: "CID-10, procedimentos SIGTAP e se o SUS aceita",
     group: "pacientes",
     icon: BookOpenCheck,
+  },
+  {
+    id: "guia",
+    label: "Guia de uso",
+    shortDesc: "Primeiros passos da clínica e implantação para franqueados",
+    group: "sistema",
+    icon: BookOpen,
   },
   {
     id: "perfil",
