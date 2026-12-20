@@ -44,6 +44,7 @@ export function createApp({
   datasusDir = process.env.PULSO_DATASUS_DIR,
   autoSeed = true,
   rateLimiter = createRateLimiter(),
+  billing = {},
   silent = false,
   whatsappDir = undefined,
   examesDir = process.env.PULSO_EXAMES_DIR || path.join(PROJECT_ROOT, "data", "exames"),
@@ -113,8 +114,8 @@ export function createApp({
   // Rotas de autenticacao e rotas publicas
   app.use("/api/auth", createAuthRouter(db, { rateLimiter }));
   app.use("/api/public/whatsapp", createWhatsAppWebhookRouter(db, wa));
-  app.use("/api/public/stripe", createStripeWebhookRouter(db, { log: silent ? {} : console }));
-  app.use("/api/public/assinar", createSignupRouter(db));
+  app.use("/api/public/stripe", createStripeWebhookRouter(db, { stripe: billing.stripe, log: silent ? {} : console }));
+  app.use("/api/public/assinar", createSignupRouter(db, billing));
   app.use("/api/public", createPublicRouter(db));
   app.use("/api/admin", createClinicalRedactor());
   app.use(
@@ -122,7 +123,7 @@ export function createApp({
     createFilaRouter(db, { requireAuth: createRequireAuth(db), activeClinic: createActiveClinicMiddleware(db), examesDir, ai }),
   );
   app.use("/api/admin/primeiro-acesso", createPrimeiroAcessoRouter(db));
-  app.use("/api/admin/billing", createBillingAdminRouter(db));
+  app.use("/api/admin/billing", createBillingAdminRouter(db, billing));
   app.use("/api/admin/whatsapp", createWhatsAppAdminRouter(db, wa, ai, team));
   app.use("/api/admin", createAdminRouter(db));
   app.use("/api/admin", createGrowthAdminRouter(db));

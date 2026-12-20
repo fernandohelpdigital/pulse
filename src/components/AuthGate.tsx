@@ -12,6 +12,7 @@ import { api, ApiError, DEMO_ROLES, type DemoRole, type AuthMeResponse } from ".
 import { navigate } from "../lib/router";
 import { PulsoLogo } from "./PulsoLogo";
 import { HelpDigitalSelo } from "./HelpDigitalSelo";
+import { planosDemo } from "../lib/indicacao";
 
 const MIN_PASSWORD_LENGTH = 10;
 
@@ -371,7 +372,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
           {!needsSetup && (
             <div className="auth-planos-cta">
               <strong>14 dias grátis</strong>
-              <a className="auth-planos-cta-btn" href="/planos">
+              <a className="auth-planos-cta-btn" href={planosDemo}>
                 Ver planos e preços <ArrowRight size={16} aria-hidden="true" />
               </a>
             </div>

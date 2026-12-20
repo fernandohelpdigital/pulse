@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Seja revendedor · HelpVitae</title>
+<title>Demo e vendas para franqueados · HelpVitae</title>
 <meta name="description" content="Revenda o HelpVitae para clínicas da sua região. Comissão de 45% todo mês e implantação de R$ 490 para você.">
 <meta property="og:title" content="Revenda o HelpVitae">
 <meta property="og:description" content="45% de comissão recorrente e R$ 490 de implantação para o franqueado HelpDigital.">
 <link rel="icon" href="/favicon-64.png">
 <link rel="stylesheet" href="/vendas/vendas.css">
+<link rel="stylesheet" href="/vendas/revenda.css">
 </head>
 <body>
 <header class="topo">
@@ -19,27 +20,31 @@
       <a class="so-desk" href="#ganhos">Ganhos</a>
       <a class="so-desk" href="/planos">Planos</a>
       <a href="/admin">Entrar</a>
-      <a class="btn btn-pri btn-peq" data-zap="Olá! Quero revender o HelpVitae." href="https://wa.me/5562985139000">Quero revender</a>
+      <a class="btn btn-pri btn-peq" href="#convite">Vender</a>
     </nav>
   </div>
 </header>
 
 <main>
-  <section class="hero">
+  <section class="hero revenda">
     <div class="wrap">
-      <span class="selo-topo">Para franqueados HelpDigital</span>
-      <h1>Venda o HelpVitae e receba 45% de cada mensalidade, todo mês</h1>
-      <p class="sub">Você leva o sistema às clínicas da sua região, cobra a implantação e recebe comissão enquanto o cliente pagar.</p>
-      <div class="ctas">
-        <a class="btn btn-pri" data-zap="Olá! Quero revender o HelpVitae." href="https://wa.me/5562985139000">Quero revender</a>
-        <a class="btn btn-sec" href="/admin?demo">Ver demonstração</a>
+      <div class="apresentar">
+        <div class="selo-hd"><img src="/helpdigital-logo.png" alt="HelpDigital"> Área do franqueado</div>
+        <h1>Mostre o HelpVitae em uma consulta de exemplo</h1>
+        <p class="sub">Abra a agenda, receba o paciente e mostre como o profissional registra a consulta no prontuário.</p>
+        <a class="btn btn-sec" href="/admin?demo" data-demo target="_blank" rel="noopener noreferrer">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z"/></svg>
+          Abrir demonstração
+        </a>
+        <p class="aviso">Sem cadastro. Use apenas dados fictícios.</p>
       </div>
-      <ul class="confianca">
-        <li>45% líquido recorrente</li>
-        <li>R$ 490 de implantação para você</li>
-        <li>Demonstração pronta para mostrar</li>
-        <li>Cobrança feita pela HelpDigital</li>
-      </ul>
+      <aside id="convite" aria-labelledby="convite-titulo">
+        <h2 id="convite-titulo">Convide a clínica pelo CAF</h2>
+        <p>No cartão do HelpVitae, escolha <strong>Enviar convite</strong>. O WhatsApp abre com o link da sua unidade pronto para compartilhar.</p>
+        <p>A clínica pode ver a demonstração, escolher o plano e ativar a assinatura pelo mesmo link.</p>
+        <a class="btn btn-pri" href="https://caf.helpdigitalti.com.br/caf">Abrir o CAF</a>
+        <a class="btn btn-sec" data-zap="Olá! Preciso de ajuda para ativar o HelpVitae." href="https://wa.me/5562985139000">Ajuda para ativar</a>
+      </aside>
     </div>
   </section>
 
@@ -70,7 +75,7 @@
       </div>
       <p class="nota">Valores aproximados, calculados sobre o preço cheio. A comissão é de 45% do valor líquido recebido, depois de taxas e impostos, e só vale enquanto a clínica estiver pagando.</p>
       <div class="ctas" style="margin-top:26px">
-        <a class="btn btn-pri" data-zap="Olá! Quero revender o HelpVitae." href="https://wa.me/5562985139000">Quero revender</a>
+        <a class="btn btn-pri" href="https://caf.helpdigitalti.com.br/caf">Abrir o CAF</a>
       </div>
     </div>
   </section>
@@ -83,7 +88,7 @@
       <div class="grade">
         <div class="item"><h3>Comissão recorrente</h3><p>45% do líquido de cada mensalidade, mês após mês, enquanto o cliente ficar.</p></div>
         <div class="item"><h3>Implantação é sua</h3><p>Você cobra R$ 490 da clínica pela configuração e pelo treinamento da equipe.</p></div>
-        <div class="item"><h3>Link de indicação</h3><p>Cada assinatura feita pelo seu link fica registrada no seu nome.</p></div>
+        <div class="item"><h3>Link de indicação</h3><p>Cada assinatura feita pelo seu link fica registrada para sua unidade.</p></div>
         <div class="item"><h3>Demonstração pronta</h3><p>Uma clínica de exemplo com pacientes, agenda e conversas para apresentar.</p></div>
         <div class="item"><h3>Material de divulgação</h3><p>Textos, imagens e vídeos no CAF para usar nas suas redes e visitas.</p></div>
         <div class="item"><h3>Suporte da HelpDigital</h3><p>Dúvidas técnicas e de venda direto com a equipe, pelo WhatsApp.</p></div>
@@ -118,7 +123,7 @@
     <div class="wrap">
       <div class="titulo-sec"><h2>Perguntas frequentes</h2></div>
       <div class="faq">
-        <details><summary>Quem pode revender?</summary><p>Franqueados da rede HelpDigital. Fale com a gente no WhatsApp para liberar seu link de indicação.</p></details>
+        <details><summary>Quem pode revender?</summary><p>Franqueados da rede HelpDigital. O link da sua unidade está no CAF, em Enviar convite.</p></details>
         <details><summary>Quem cobra a mensalidade da clínica?</summary><p>A HelpDigital, pela Stripe. Você não precisa emitir boleto nem correr atrás de pagamento.</p></details>
         <details><summary>Como recebo a comissão?</summary><p>Todo mês, com base nas mensalidades pagas pelas clínicas do seu link. Os detalhes de repasse são combinados no seu cadastro.</p></details>
         <details><summary>A implantação é obrigatória?</summary><p>Ela é sua para oferecer e cobrar. Você define com a clínica o que entra na configuração e no treinamento.</p></details>
@@ -133,11 +138,11 @@
       <div class="faixa">
         <div>
           <h2>Comece a revender esta semana</h2>
-          <p>Chame a gente no WhatsApp e receba seu link de indicação.</p>
+          <p>Abra o CAF para enviar o convite da sua unidade.</p>
         </div>
         <div class="ctas">
-          <a class="btn btn-zap" data-zap="Olá! Quero revender o HelpVitae." href="https://wa.me/5562985139000">Falar no WhatsApp</a>
-          <a class="btn btn-sec" href="/admin?demo">Ver demonstração</a>
+          <a class="btn btn-pri" href="https://caf.helpdigitalti.com.br/caf">Abrir o CAF</a>
+          <a class="btn btn-sec" href="/admin?demo" data-demo target="_blank" rel="noopener noreferrer">Ver demonstração</a>
         </div>
       </div>
     </div>
@@ -152,10 +157,10 @@
 </footer>
 
 <div class="fixo">
-  <a class="btn btn-sec" href="/admin?demo">Ver demo</a>
-  <a class="btn btn-zap" data-zap="Olá! Quero revender o HelpVitae." href="https://wa.me/5562985139000">Quero revender</a>
+  <a class="btn btn-sec" href="/admin?demo" data-demo target="_blank" rel="noopener noreferrer">Ver demo</a>
+  <a class="btn btn-pri" href="https://caf.helpdigitalti.com.br/caf">Abrir o CAF</a>
 </div>
 
-<script src="/vendas/vendas.js"></script>
+<script src="/vendas/vendas.js?v=21"></script>
 </body>
 </html>
