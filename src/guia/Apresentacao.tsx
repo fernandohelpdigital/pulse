@@ -7,7 +7,7 @@ import { apresentacao } from "./cenas";
 import { Simulacao } from "./DemoTarefa";
 import "./apresentacao.css";
 
-type Estado = "aguarde" | "negado" | "aberto" | "encerrado";
+type Estado = "aguarde" | "revalidando" | "negado" | "aberto" | "encerrado";
 
 // A aba compartilhada não monta o painel, não lê o progresso nem usa dados da conta nas cenas.
 export default function Apresentacao() {
@@ -18,18 +18,27 @@ export default function Apresentacao() {
   const cena = apresentacao[indice];
   const total = apresentacao.length;
 
-  const versao = useRef(0);
+  const pendente = useRef<AbortController | null>(null);
   const validar = useCallback(async (proximo?: number) => {
-    const pedido = ++versao.current;
-    const sessao = await api.auth.me().catch(() => null);
-    if (pedido !== versao.current) return;
-    const liberado = sessao?.authenticated && !sessao.locked && sessao.user?.demoRole && !readVerComo();
-    mudar(liberado ? "aberto" : "negado");
-    if (liberado && proximo !== undefined) definirIndice(proximo);
+    pendente.current?.abort();
+    const pedido = new AbortController();
+    pendente.current = pedido;
+    const limite = window.setTimeout(() => pedido.abort(), 10000);
+    const resposta = await api.auth.apresentacao(pedido.signal).catch(() => null);
+    window.clearTimeout(limite);
+    if (pendente.current !== pedido) return;
+    pendente.current = null;
+    if (pedido.signal.aborted || resposta?.permitida !== true || readVerComo()) {
+      mudar("negado");
+      return;
+    }
+    if (proximo !== undefined) definirIndice(proximo);
+    mudar("aberto");
   }, []);
 
   const sair = useCallback(() => {
-    versao.current++;
+    pendente.current?.abort();
+    pendente.current = null;
     mudar("encerrado");
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   }, []);
@@ -38,37 +47,46 @@ export default function Apresentacao() {
   useEffect(() => {
     document.title = "HelpVitae · Apresentação";
     if (encerrado) return;
+    // A troca de aba pode disparar visibilitychange e focus em sequência.
+    // O palco fica oculto e pausado até a nova confirmação do servidor.
+    let retorno: number;
     const revalidar = () => {
-      versao.current++;
-      mudar("aguarde");
-      if (!document.hidden) void validar();
+      pendente.current?.abort();
+      pendente.current = null;
+      window.clearTimeout(retorno);
+      mudar(atual => atual === "aberto" || atual === "revalidando" ? "revalidando" : "aguarde");
+      if (!document.hidden) retorno = window.setTimeout(() => void validar(), 50);
     };
+    const restaurar = (evento: PageTransitionEvent) => { if (evento.persisted) revalidar(); };
     const tela = () => ampliar(Boolean(document.fullscreenElement));
     if (!document.hidden) void validar();
     document.addEventListener("visibilitychange", revalidar);
     window.addEventListener("focus", revalidar);
-    window.addEventListener("pageshow", revalidar);
+    window.addEventListener("pageshow", restaurar);
     document.addEventListener("fullscreenchange", tela);
     return () => {
-      versao.current++;
+      window.clearTimeout(retorno);
+      pendente.current?.abort();
+      pendente.current = null;
       document.removeEventListener("visibilitychange", revalidar);
       window.removeEventListener("focus", revalidar);
-      window.removeEventListener("pageshow", revalidar);
+      window.removeEventListener("pageshow", restaurar);
       document.removeEventListener("fullscreenchange", tela);
     };
   }, [encerrado, validar]);
 
   useEffect(() => {
-    if (estado === "aberto") window.scrollTo({ top: 0, behavior: "instant" });
-  }, [indice, estado]);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [indice]);
 
   useEffect(() => {
-    if (estado !== "aberto") return;
+    if (estado !== "aberto" && estado !== "revalidando") return;
     function tecla(event: KeyboardEvent) {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (event.key === "Escape") sair();
-      if (event.key === "ArrowLeft") void validar(Math.max(0, indice - 1));
-      if (event.key === "ArrowRight") void validar(Math.min(total, indice + 1));
+      if (estado !== "aberto" || event.repeat || pendente.current) return;
+      if (event.key === "ArrowLeft" && indice > 0) void validar(indice - 1);
+      if (event.key === "ArrowRight" && indice < total) void validar(indice + 1);
     }
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
@@ -82,9 +100,11 @@ export default function Apresentacao() {
     } catch { avisar("Tela cheia indisponível neste navegador."); }
   }
 
+  const suspensa = estado === "revalidando";
   return <main className="mostra">
     <div className="mostra-topo">
       <strong><PulsoLogo size={24} />HelpVitae</strong>
+      {suspensa && <span role="status">Verificando sessão…</span>}
       {estado === "aberto" && <>
         {document.fullscreenEnabled && <button type="button" onClick={telaCheia} aria-label={cheia ? "Sair da tela cheia" : "Tela cheia"}>
           {cheia ? <Minimize /> : <Maximize />}
@@ -93,20 +113,20 @@ export default function Apresentacao() {
       </>}
     </div>
     {erro && <span role="status">{erro}</span>}
-    {estado === "aberto" ? <>
-      <div className="mostra-palco">
+    {estado === "aberto" || suspensa ? <>
+      <div className="mostra-palco" style={{ visibility: suspensa ? "hidden" : "visible" }}>
         <div key={indice} className="mostra-texto" aria-live="polite">
           <small>{cena ? "A jornada de Ana" : "Sua rotina"} &nbsp; / &nbsp; {indice + 1} de {total + 1}</small>
           <h1>{cena ? cena[1] : "Qual etapa faria mais diferença na sua clínica?"}</h1>
           <p>{cena ? cena[2] : "Escolha uma tarefa para a equipe testar na demonstração. Vamos combinar quem participa e quando conferir o resultado."}</p>
         </div>
-        {cena ? <Simulacao key={cena[0]} tarefa={cena[0]} /> :
+        {cena ? <Simulacao key={cena[0]} tarefa={cena[0]} suspensa={suspensa} /> :
           <div className="mostra-escolha">
             {apresentacao.map(([id, pergunta], i) =>
               <button type="button" key={id} onClick={() => void validar(i)}>{pergunta}<ArrowRight /></button>)}
           </div>}
       </div>
-      <div className="mostra-rodape">
+      <div className="mostra-rodape" style={{ visibility: suspensa ? "hidden" : "visible" }}>
         <img src="/helpdigital-logo-branca.png" alt="HelpDigital" />
         <button type="button" disabled={!indice} onClick={() => void validar(indice - 1)}><ArrowLeft />Voltar</button>
         <button type="button" className="mostra-avancar" onClick={() => void validar(cena ? indice + 1 : 0)}>

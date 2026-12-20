@@ -12,7 +12,7 @@ const intervalo = 3600;
 const fim = 3 * intervalo;
 const preferencia = () => window.matchMedia("(prefers-reduced-motion: reduce)");
 
-export function Simulacao({ tarefa }: { tarefa: string }) {
+export function Simulacao({ tarefa, suspensa = false }: { tarefa: string; suspensa?: boolean }) {
   const [reduzido, reduzir] = useState(() => preferencia().matches);
   const [rodando, tocar] = useState(() => !reduzido && !document.hidden);
   const [tempo, mostrar] = useState(reduzido ? toque : 0);
@@ -22,6 +22,10 @@ export function Simulacao({ tarefa }: { tarefa: string }) {
   const aplicou = tempo - passo * intervalo >= toque;
   const terminou = tempo >= fim;
   const cena = cenasPorId[tarefa];
+
+  useEffect(() => {
+    if (suspensa) tocar(false);
+  }, [suspensa]);
 
   useEffect(() => {
     const media = preferencia();

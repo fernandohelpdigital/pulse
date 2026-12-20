@@ -327,6 +327,29 @@ try {
     adminProfessionalId = db.prepare("SELECT professional_id FROM clinic_members WHERE user_id = ? AND clinic_id = ?").get(me.json.user.id, clinicA.id)?.professional_id || null;
   });
 
+  await test("Apresentação retorna somente a permissão da demo ativa, sem cache ou perfil", async () => {
+    const conferir = async (headers, permitida) => {
+      const resposta = await httpJson("/api/auth/apresentacao", { headers });
+      assert.equal(resposta.status, 200);
+      assert.match(resposta.headers.get("cache-control"), /no-store/);
+      assert.deepEqual(resposta.json, { permitida });
+    };
+    await conferir({}, false);
+    await conferir({ Cookie: adminCookie }, false); // O teste anterior elevou esta conta a administrador.
+    const demo = await httpJson("/api/auth/demo-login", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ as: "recepcao" }),
+    });
+    assert.equal(demo.status, 200);
+    const Cookie = demo.headers.get("set-cookie").split(";")[0];
+    await conferir({ Cookie }, true);
+    await conferir({ Cookie, "X-Pulso-Ver-Como": "recepcao" }, false);
+    const lock = await httpJson("/api/auth/session/lock", {
+      method: "POST", headers: { Cookie, "Content-Type": "application/json" }, body: "{}",
+    });
+    assert.equal(lock.status, 200);
+    await conferir({ Cookie }, false);
+  });
+
   await test("Demo em pausa: novo acesso preserva o perfil e a sessão anterior continua bloqueada", async () => {
     const login = () => httpJson("/api/auth/demo-login", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ as: "recepcao" }),
