@@ -832,6 +832,14 @@ export function createAuthRouter(db, { rateLimiter = createRateLimiter() } = {})
     };
   }
 
+  // A aba de apresentação precisa apenas da autorização, sem dados da conta ou das clínicas.
+  router.get("/apresentacao", (req, res) => {
+    res.set("Cache-Control", "private, no-store");
+    const session = getSessionUser(db, req);
+    const permitida = Boolean(session?.user.demoRole && !session.locked && !req.get("X-Pulso-Ver-Como"));
+    return res.json({ permitida });
+  });
+
   router.get("/me", (req, res) => {
     const meta = getAuthMeta();
     const session = getSessionUser(db, req);

@@ -8,6 +8,7 @@ import { PulsoLogo } from "../components/PulsoLogo";
 import { adminPathFor, navigate } from "../lib/router";
 import { sectionAllowed, SPACES, type Access } from "../lib/spaces";
 import { roteiros, type Roteiro } from "./conteudo";
+import { DemoTarefa } from "./DemoTarefa";
 import { Exercicio } from "./Exercicio";
 import { corresponde, lerProgresso, localizar, paraEspaco } from "./progresso";
 import "./guia.css";
@@ -197,6 +198,7 @@ export default function Guia({ scope, space, demo, visitor, theme }: Props) {
           <p className="guia-resumo">{licao.resumo}</p>
           {tipo === "franqueado" && (!demo || visitor) && <p className="guia-cuidado">Você está fora da demonstração. Não compartilhe este painel com a clínica.</p>}
           <div key={tipo + atual}>
+            <DemoTarefa tarefa={atual} comercial={tipo === "franqueado" && demo && !visitor} />
             {indice === 0 && <Exercicio roteiro={tipo} />}
             <section className="guia-passos">
               <h2>{tipo === "clinica" ? "No painel" : "Na prática"}</h2>

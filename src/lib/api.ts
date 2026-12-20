@@ -1686,6 +1686,8 @@ export interface FotosDaClinica {
 export const api = {
   /* ---------- AUTH ---------- */
   auth: {
+    apresentacao: (signal: AbortSignal) =>
+      request<{ permitida: boolean }>("/api/auth/apresentacao", { includeClinic: false, signal }),
     me: () => request<AuthMeResponse>("/api/auth/me", { includeClinic: false }),
     setup: (data: { name: string; email: string; password: string; setupToken?: string }) =>
       request<AuthMeResponse>("/api/auth/setup", {

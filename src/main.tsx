@@ -19,11 +19,14 @@ import "./styles/clinic-stat.css";
 import "./styles/clinica-ui.css";
 import { App } from "./App";
 
+const Apresentacao = React.lazy(() => import("./guia/Apresentacao"));
+const apresentar = /^\/admin\/guia\/apresentacao\/?$/i.test(location.pathname);
+
 const rootEl = document.getElementById("root");
 if (rootEl) {
   ReactDOM.createRoot(rootEl).render(
     <React.StrictMode>
-      <App />
+      {apresentar ? <React.Suspense fallback={null}><Apresentacao /></React.Suspense> : <App />}
     </React.StrictMode>,
   );
 }
